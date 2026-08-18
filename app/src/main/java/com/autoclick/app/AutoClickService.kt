@@ -770,14 +770,17 @@ class AutoClickService : AccessibilityService() {
     // the floating overlay while backgrounded take effect immediately —
     // without needing to stop and restart the click loop.
 
-    fun addGesture(gesture: ClickGesture) {
-        liveGestures.add(gesture)
-        // Wake a loop currently blocked on an empty gesture list (see
-        // [pauseLock] in [start]'s loop) so the new gesture is picked up
-        // immediately instead of waiting indefinitely for an unrelated
-        // wakeup.
-        synchronized(pauseLock) { pauseLock.notifyAll() }
-    }
+    fun addGesture(gesture: ClickGesture): Boolean =
+        synchronized(lifecycleLock) {
+            if (!sessionActive) return@synchronized false
+            liveGestures.add(gesture)
+            // Wake a loop currently blocked on an empty gesture list (see
+            // [pauseLock] in [start]'s loop) so the new gesture is picked up
+            // immediately instead of waiting indefinitely for an unrelated
+            // wakeup.
+            synchronized(pauseLock) { pauseLock.notifyAll() }
+            true
+        }
 
     /** Removes and returns the most recently added gesture, if any. */
     fun removeLastGesture(): ClickGesture? {

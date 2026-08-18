@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PresetValidationTest {
@@ -53,6 +54,38 @@ class PresetValidationTest {
         val invalid = PresetStore.parseJsonString(validPresetJson()).single().copy(loopCount = "-1")
 
         invalid.toClickConfig()
+    }
+
+    @Test
+    fun overlayGestureRollsBackMarkerWhenServiceRegistrationFails() {
+        var removedId: String? = null
+
+        val result =
+            addOverlayGesture(
+                addMarker = { "marker-1" },
+                buildGesture = { id -> ClickGesture(id = id, x = 10f, y = 10f) },
+                addGesture = { false },
+                removeMarker = { removedId = it },
+            )
+
+        assertNull(result)
+        assertEquals("marker-1", removedId)
+    }
+
+    @Test
+    fun overlayGestureKeepsMarkerWhenServiceRegistrationSucceeds() {
+        var removedId: String? = null
+
+        val result =
+            addOverlayGesture(
+                addMarker = { "marker-1" },
+                buildGesture = { id -> ClickGesture(id = id, x = 10f, y = 10f) },
+                addGesture = { true },
+                removeMarker = { removedId = it },
+            )
+
+        assertEquals("marker-1", result)
+        assertNull(removedId)
     }
 
     private fun validPresetJson(

@@ -62,6 +62,33 @@ internal fun FloatingButtonService.showFailureBadge() {
 internal fun FloatingButtonService.isJobRunning(): Boolean =
     AutoClickService.instance?.isPaused() == false
 
+/**
+ * Adds the visual marker and its live gesture as one operation.
+ *
+ * The marker manager must attach views before the service can expose the gesture to the click loop,
+ * but a service disconnect can happen between those operations. If registration is rejected or
+ * throws, remove the marker again so the UI cannot advertise a gesture the service will never run.
+ */
+internal fun addOverlayGesture(
+    addMarker: () -> String?,
+    buildGesture: (String) -> ClickGesture,
+    addGesture: (ClickGesture) -> Boolean,
+    removeMarker: (String) -> Unit,
+): String? {
+    val id = addMarker() ?: return null
+    return try {
+        if (addGesture(buildGesture(id))) {
+            id
+        } else {
+            removeMarker(id)
+            null
+        }
+    } catch (_: Exception) {
+        removeMarker(id)
+        null
+    }
+}
+
 internal fun FloatingButtonService.warnMustPauseToEdit() {
     Toast.makeText(this, "Pause the job first to add or remove gestures", Toast.LENGTH_SHORT).show()
 }
@@ -75,15 +102,23 @@ internal fun FloatingButtonService.addTapFromOverlay() {
     val cascade = (GestureOverlayManager.count() % 5) * dp(22)
     val x = metrics.widthPixels / 2f + cascade
     val y = metrics.heightPixels / 2f + cascade
-    val id = GestureOverlayManager.addTap(this, x, y) ?: run {
+    val service = AutoClickService.instance ?: run {
         showFailureBadge()
         return
     }
     // Inherit the session's configured "Repeat per gesture" — otherwise a
     // gesture placed here would silently default to a single click,
     // regardless of what was set on the main screen before starting.
-    val reps = AutoClickService.instance?.getDefaultRepetitions() ?: 1
-    AutoClickService.instance?.addGesture(ClickGesture(id = id, x = x, y = y, repetitions = reps))
+    val reps = service.getDefaultRepetitions()
+    addOverlayGesture(
+            addMarker = { GestureOverlayManager.addTap(this, x, y) },
+            buildGesture = { id -> ClickGesture(id = id, x = x, y = y, repetitions = reps) },
+            addGesture = service::addGesture,
+            removeMarker = GestureOverlayManager::removeMarker,
+        )
+        ?: run {
+            showFailureBadge()
+        }
 }
 
 /**
@@ -103,14 +138,22 @@ internal fun FloatingButtonService.addNavStepFromOverlay(type: String) {
     val cascade = (GestureOverlayManager.count() % 5) * dp(22)
     val x = metrics.widthPixels / 2f + cascade
     val y = metrics.heightPixels / 2f + cascade
-    val id = GestureOverlayManager.addNavAction(this, type, x, y) ?: run {
+    val service = AutoClickService.instance ?: run {
         showFailureBadge()
         return
     }
-    val reps = AutoClickService.instance?.getDefaultRepetitions() ?: 1
-    AutoClickService.instance?.addGesture(
-        ClickGesture(id = id, x = x, y = y, type = type, repetitions = reps)
-    )
+    val reps = service.getDefaultRepetitions()
+    addOverlayGesture(
+            addMarker = { GestureOverlayManager.addNavAction(this, type, x, y) },
+            buildGesture = { id ->
+                ClickGesture(id = id, x = x, y = y, type = type, repetitions = reps)
+            },
+            addGesture = service::addGesture,
+            removeMarker = GestureOverlayManager::removeMarker,
+        )
+        ?: run {
+            showFailureBadge()
+        }
 }
 
 /**
@@ -134,22 +177,32 @@ internal fun FloatingButtonService.addOpenAppStepFromOverlay(
     val cascade = (GestureOverlayManager.count() % 5) * dp(22)
     val x = metrics.widthPixels / 2f + cascade
     val y = metrics.heightPixels / 2f + cascade
-    val id = GestureOverlayManager.addNavAction(this, "open_app", x, y) ?: run {
+    val service = AutoClickService.instance ?: run {
         showFailureBadge()
         return
     }
-    val reps = AutoClickService.instance?.getDefaultRepetitions() ?: 1
-    AutoClickService.instance?.addGesture(
-        ClickGesture(
-            id = id,
-            x = x,
-            y = y,
-            type = "open_app",
-            name = appLabel,
-            packageName = packageName,
-            repetitions = reps,
+    val reps = service.getDefaultRepetitions()
+    val id =
+        addOverlayGesture(
+            addMarker = { GestureOverlayManager.addNavAction(this, "open_app", x, y) },
+            buildGesture = { markerId ->
+                ClickGesture(
+                    id = markerId,
+                    x = x,
+                    y = y,
+                    type = "open_app",
+                    name = appLabel,
+                    packageName = packageName,
+                    repetitions = reps,
+                )
+            },
+            addGesture = service::addGesture,
+            removeMarker = GestureOverlayManager::removeMarker,
         )
-    )
+            ?: run {
+                showFailureBadge()
+                return
+            }
     Toast.makeText(this, "Added \"Open $appLabel\" step", Toast.LENGTH_SHORT).show()
 }
 
@@ -178,24 +231,33 @@ internal fun FloatingButtonService.startGestureRecording() {
     GestureRecorder.start(
         context = this,
         onRecorded = { path, durationMs ->
-            val id = GestureOverlayManager.addFreehand(this, path) ?: run {
+            val service = AutoClickService.instance ?: run {
                 showFailureBadge()
                 return@start
             }
-            val reps = AutoClickService.instance?.getDefaultRepetitions() ?: 1
+            val reps = service.getDefaultRepetitions()
             val (startX, startY) = path.first()
-            AutoClickService.instance?.addGesture(
-                ClickGesture(
-                    id = id,
-                    x = startX,
-                    y = startY,
-                    holdDurationMs =
-                        durationMs.coerceAtLeast(FloatingButtonService.MIN_GESTURE_DURATION_MS),
-                    repetitions = reps,
-                    type = "freehand",
-                    path = path.map { (px, py) -> PathPoint(px, py) },
+            addOverlayGesture(
+                    addMarker = { GestureOverlayManager.addFreehand(this, path) },
+                    buildGesture = { id ->
+                        ClickGesture(
+                            id = id,
+                            x = startX,
+                            y = startY,
+                            holdDurationMs =
+                                durationMs.coerceAtLeast(FloatingButtonService.MIN_GESTURE_DURATION_MS),
+                            repetitions = reps,
+                            type = "freehand",
+                            path = path.map { (px, py) -> PathPoint(px, py) },
+                        )
+                    },
+                    addGesture = service::addGesture,
+                    removeMarker = GestureOverlayManager::removeMarker,
                 )
-            )
+                ?: run {
+                    showFailureBadge()
+                    return@start
+                }
             Toast.makeText(this, "Gesture recorded", Toast.LENGTH_SHORT).show()
         },
         onCancelled = {
@@ -220,25 +282,34 @@ internal fun FloatingButtonService.startPinchRecording() {
     GestureRecorder.startPinch(
         context = this,
         onRecorded = { path1, path2, durationMs ->
-            val id = GestureOverlayManager.addPinch(this, path1, path2) ?: run {
+            val service = AutoClickService.instance ?: run {
                 showFailureBadge()
                 return@startPinch
             }
-            val reps = AutoClickService.instance?.getDefaultRepetitions() ?: 1
+            val reps = service.getDefaultRepetitions()
             val (startX, startY) = path1.first()
-            AutoClickService.instance?.addGesture(
-                ClickGesture(
-                    id = id,
-                    x = startX,
-                    y = startY,
-                    holdDurationMs =
-                        durationMs.coerceAtLeast(FloatingButtonService.MIN_GESTURE_DURATION_MS),
-                    repetitions = reps,
-                    type = "pinch",
-                    path = path1.map { (px, py) -> PathPoint(px, py) },
-                    path2 = path2.map { (px, py) -> PathPoint(px, py) },
+            addOverlayGesture(
+                    addMarker = { GestureOverlayManager.addPinch(this, path1, path2) },
+                    buildGesture = { id ->
+                        ClickGesture(
+                            id = id,
+                            x = startX,
+                            y = startY,
+                            holdDurationMs =
+                                durationMs.coerceAtLeast(FloatingButtonService.MIN_GESTURE_DURATION_MS),
+                            repetitions = reps,
+                            type = "pinch",
+                            path = path1.map { (px, py) -> PathPoint(px, py) },
+                            path2 = path2.map { (px, py) -> PathPoint(px, py) },
+                        )
+                    },
+                    addGesture = service::addGesture,
+                    removeMarker = GestureOverlayManager::removeMarker,
                 )
-            )
+                ?: run {
+                    showFailureBadge()
+                    return@startPinch
+                }
             Toast.makeText(this, "Pinch gesture recorded", Toast.LENGTH_SHORT).show()
         },
         onCancelled = {

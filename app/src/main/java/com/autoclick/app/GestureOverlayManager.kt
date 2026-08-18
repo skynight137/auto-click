@@ -758,13 +758,16 @@ object GestureOverlayManager {
         }
     }
 
-    private fun removeById(id: String) {
+    /** Removes a marker without notifying the service — used to roll back a failed registration. */
+    internal fun removeMarker(id: String): Boolean = removeById(id)
+
+    private fun removeById(id: String): Boolean {
         val idx = markers.indexOfFirst { it.id == id }
-        if (idx >= 0) {
-            val marker = markers.removeAt(idx)
-            removeView(marker)
-            renumber()
-        }
+        if (idx < 0) return false
+        val marker = markers.removeAt(idx)
+        removeView(marker)
+        renumber()
+        return true
     }
 
     /**
