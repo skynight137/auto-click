@@ -1,3 +1,9 @@
+## [1.0.0-dev.3](https://github.com/skynight137/auto-click/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-08-18)
+
+### Bug Fixes
+
+* many issues - phase 3 ([4c5db5b](https://github.com/skynight137/auto-click/commit/4c5db5b0c679c3647ae19cb22bf125188f8e3776))
+
 ## [1.0.0-dev.2](https://github.com/skynight137/auto-click/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-08-18)
 
 ### Bug Fixes
