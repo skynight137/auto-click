@@ -166,15 +166,17 @@ object GestureOverlayManager {
         var failed = false
         gestures.forEach { g ->
             if (g.id !in keptIds) {
-                if (!addInternal(
-                    context,
-                    g.id,
-                    g.type,
-                    g.x,
-                    g.y,
-                    g.path.map { it.x to it.y },
-                    g.path2.map { it.x to it.y },
-                )) {
+                if (
+                    !addInternal(
+                        context,
+                        g.id,
+                        g.type,
+                        g.x,
+                        g.y,
+                        g.path.map { it.x to it.y },
+                        g.path2.map { it.x to it.y },
+                    )
+                ) {
                     failed = true
                 }
             }
@@ -224,7 +226,9 @@ object GestureOverlayManager {
         val id = "native-${System.currentTimeMillis()}-${(0..9999).random()}"
         return if (
             addInternal(context, id, "freehand", path.first().first, path.first().second, path)
-        ) id else null
+        )
+            id
+        else null
     }
 
     /**
@@ -241,8 +245,18 @@ object GestureOverlayManager {
         if (path1.size < 2 || path2.size < 2) return null
         val id = "native-${System.currentTimeMillis()}-${(0..9999).random()}"
         return if (
-            addInternal(context, id, "pinch", path1.first().first, path1.first().second, path1, path2)
-        ) id else null
+            addInternal(
+                context,
+                id,
+                "pinch",
+                path1.first().first,
+                path1.first().second,
+                path1,
+                path2,
+            )
+        )
+            id
+        else null
     }
 
     /**
@@ -307,8 +321,7 @@ object GestureOverlayManager {
                 addPinchInternal(context, id, path, path2)
             type == "freehand" && path.size >= 2 -> addFreehandInternal(context, id, path)
             type in NAV_TYPES -> addNavInternal(context, id, type, x, y)
-            type == "tap" && path.isEmpty() && path2.isEmpty() ->
-                addTapInternal(context, id, x, y)
+            type == "tap" && path.isEmpty() && path2.isEmpty() -> addTapInternal(context, id, x, y)
             else -> false
         }
     }
@@ -327,7 +340,13 @@ object GestureOverlayManager {
      * Adds a single "back"/"home"/"notifications"/"recents" marker — same shape/interactions as a
      * tap marker, distinct fill + glyph.
      */
-    private fun addNavInternal(context: Context, id: String, type: String, x: Float, y: Float): Boolean {
+    private fun addNavInternal(
+        context: Context,
+        id: String,
+        type: String,
+        x: Float,
+        y: Float,
+    ): Boolean {
         val (view, params) = buildCircle(context, x, y, freehandEnd = false, navType = type)
         val marker = Marker(id, x, y, view, params, type = type)
         attachTouchHandling(marker)
@@ -337,7 +356,11 @@ object GestureOverlayManager {
         return true
     }
 
-    private fun addFreehandInternal(context: Context, id: String, path: List<Pair<Float, Float>>): Boolean {
+    private fun addFreehandInternal(
+        context: Context,
+        id: String,
+        path: List<Pair<Float, Float>>,
+    ): Boolean {
         val margin = dp(context, PATH_MARGIN_DP)
         val minX = path.minOf { it.first }
         val maxX = path.maxOf { it.first }
@@ -391,7 +414,11 @@ object GestureOverlayManager {
             )
         attachTouchHandling(marker)
         attachEndTouchHandling(marker)
-        if (!attachViews(listOf(pathView to pathParams, startView to startParams, endView to endParams))) {
+        if (
+            !attachViews(
+                listOf(pathView to pathParams, startView to startParams, endView to endParams)
+            )
+        ) {
             return false
         }
         markers.add(marker)
@@ -465,7 +492,11 @@ object GestureOverlayManager {
             )
         attachTouchHandling(marker)
         attachEndTouchHandling(marker)
-        if (!attachViews(listOf(pathView to pathParams, startView to startParams, endView to endParams))) {
+        if (
+            !attachViews(
+                listOf(pathView to pathParams, startView to startParams, endView to endParams)
+            )
+        ) {
             return false
         }
         markers.add(marker)
@@ -474,9 +505,7 @@ object GestureOverlayManager {
     }
 
     /** Attaches all windows for one marker or rolls back every window attached in this attempt. */
-    private fun attachViews(
-        views: List<Pair<View, WindowManager.LayoutParams>>
-    ): Boolean {
+    private fun attachViews(views: List<Pair<View, WindowManager.LayoutParams>>): Boolean {
         val service = AutoClickService.instance ?: return false
         val attached = mutableListOf<View>()
         for ((view, params) in views) {

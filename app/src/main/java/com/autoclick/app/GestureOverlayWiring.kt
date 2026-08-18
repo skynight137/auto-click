@@ -25,8 +25,20 @@ internal fun FloatingButtonService.setupGestureOverlay() {
         AutoClickService.instance?.removeGesture(id)
     }
     val seed = AutoClickService.instance?.getGestures().orEmpty()
-    if (!GestureOverlayManager.sync(this, seed)) {
+    if (
+        !ensureOverlayReady(
+            syncOverlay = { GestureOverlayManager.sync(this, seed) },
+            stopSession = { AutoClickService.instance?.stop() },
+        )
+    ) {
+        Toast.makeText(
+                this,
+                "Gesture markers couldn't be displayed. Session stopped.",
+                Toast.LENGTH_LONG,
+            )
+            .show()
         showFailureBadge()
+        return
     }
     GestureOverlayManager.setVisible(areGesturesVisible)
     // Sessions start paused (see AutoClickService.start()) — markers must

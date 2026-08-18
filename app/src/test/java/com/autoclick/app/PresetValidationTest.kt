@@ -88,6 +88,63 @@ class PresetValidationTest {
         assertNull(removedId)
     }
 
+    @Test
+    fun presetSwitchRestoresOldMarkersWhenServiceSwitchIsRejected() {
+        val synchronizedGestures = mutableListOf<List<String>>()
+        var serviceSwitchAttempts = 0
+
+        val switched =
+            switchPresetOverlayTransaction(
+                currentGestures = listOf("old"),
+                nextGestures = listOf("new"),
+                syncOverlay = { gestures ->
+                    synchronizedGestures += gestures
+                    true
+                },
+                switchService = {
+                    serviceSwitchAttempts++
+                    false
+                },
+            )
+
+        assertEquals(PresetSwitchResult.SERVICE_SWITCH_FAILED, switched)
+        assertEquals(listOf(listOf("new"), listOf("old")), synchronizedGestures)
+        assertEquals(1, serviceSwitchAttempts)
+    }
+
+    @Test
+    fun presetSwitchDoesNotTouchServiceWhenMarkerSyncFails() {
+        var serviceSwitchAttempts = 0
+
+        val switched =
+            switchPresetOverlayTransaction(
+                currentGestures = listOf("old"),
+                nextGestures = listOf("new"),
+                syncOverlay = { false },
+                switchService = {
+                    serviceSwitchAttempts++
+                    true
+                },
+            )
+
+        assertEquals(PresetSwitchResult.MARKER_SYNC_FAILED, switched)
+        assertEquals(0, serviceSwitchAttempts)
+    }
+
+    @Test
+    fun initialOverlayFailureStopsTheSession() {
+        var stopAttempts = 0
+
+        val ready =
+            ensureOverlayReady(
+                syncOverlay = { false },
+                stopSession = { stopAttempts++ },
+            )
+
+        assertFalse(ready)
+        assertEquals(1, stopAttempts)
+    }
+
     private fun validPresetJson(
         loopCount: String = "0",
         executionMode: String = "forever",

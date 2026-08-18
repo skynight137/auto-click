@@ -816,7 +816,7 @@ fun AutoClickScreen(
                                     jitterIntervalMs = jitterInterval.toLongOrNull() ?: 0L,
                                     jitterDurationMs = jitterDuration.toLongOrNull() ?: 0L,
                                     jitterRadiusPx = jitterRadius.toFloatOrNull() ?: 0f,
-                                     gesturesVisible = gesturesVisible,
+                                    gesturesVisible = gesturesVisible,
                                     defaultRepetitions = reps,
                                     onStop = { running = false },
                                 )

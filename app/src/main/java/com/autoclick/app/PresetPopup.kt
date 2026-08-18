@@ -155,15 +155,41 @@ internal fun FloatingButtonService.selectPreset(preset: ClickPreset) {
         Toast.makeText(this, "Service not connected.", Toast.LENGTH_SHORT).show()
         return
     }
-    val config = preset.toClickConfig()
-    if (!svc.switchConfig(config)) {
-        Toast.makeText(this, "Couldn't switch — the session isn't running.", Toast.LENGTH_SHORT)
-            .show()
-        return
+    val config =
+        try {
+            preset.toClickConfig()
+        } catch (_: IllegalArgumentException) {
+            Toast.makeText(this, "Couldn't switch — that preset is invalid.", Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+    val currentGestures = svc.getGestures()
+    val switchResult =
+        switchPresetOverlayTransaction(
+            currentGestures = currentGestures,
+            nextGestures = config.gestures,
+            syncOverlay = { gestures -> GestureOverlayManager.sync(this, gestures) },
+            switchService = { svc.switchConfig(config) },
+        )
+    when (switchResult) {
+        PresetSwitchResult.SWITCHED -> Unit
+        PresetSwitchResult.MARKER_SYNC_FAILED -> {
+            Toast.makeText(
+                    this,
+                    "Couldn't switch — gesture markers couldn't be displayed.",
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
+            return
+        }
+        PresetSwitchResult.SERVICE_SWITCH_FAILED -> {
+            Toast.makeText(this, "Couldn't switch — the session isn't running.", Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
     }
     activePresetName = preset.name
     areGesturesVisible = preset.gesturesVisible
-    val markersSynced = GestureOverlayManager.sync(this, config.gestures)
     GestureOverlayManager.setVisible(areGesturesVisible)
     // switchConfig() always lands the session paused — mirror that in the
     // panel's pause button and marker touchability (same as onStartCommand's
@@ -174,8 +200,7 @@ internal fun FloatingButtonService.selectPreset(preset: ClickPreset) {
     applyPanelStyle()
     Toast.makeText(
             this,
-            if (markersSynced) "Switched to \"${preset.name}\""
-            else "Switched, but some gesture markers could not be displayed.",
+            "Switched to \"${preset.name}\"",
             Toast.LENGTH_SHORT,
         )
         .show()

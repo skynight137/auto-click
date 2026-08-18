@@ -204,7 +204,7 @@ object PresetStore {
         if (trimmed.isEmpty()) return emptyList()
         val parsed =
             if (trimmed.startsWith("[")) {
-            val arr = JSONArray(trimmed)
+                val arr = JSONArray(trimmed)
                 if (arr.length() > MAX_PRESETS) {
                     throw IllegalArgumentException("Preset file contains too many presets.")
                 }
