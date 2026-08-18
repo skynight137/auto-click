@@ -31,6 +31,7 @@ create_fixture() {
   mkdir -p "${fixture}/app" "${fixture}/.github/release-tooling" "${fixture}/bin"
   cp "${PREPARE_SCRIPT}" "${fixture}/.github/release-tooling/prepare-release.sh"
   cp "${ROOT_DIR}/.github/release-tooling/github-repository.sh" "${fixture}/.github/release-tooling/"
+  cp "${ROOT_DIR}/.github/release-tooling/validate-release-manifest.sh" "${fixture}/.github/release-tooling/"
   cp "${PUBLISH_SCRIPT}" "${fixture}/.github/release-tooling/publish-release-json.sh"
 
   cat >"${fixture}/settings.gradle.kts" <<'EOF'
@@ -212,6 +213,16 @@ test_prepare_includes_signature_fingerprint() {
     fail "release manifest did not include the signing key fingerprint"
 }
 
+test_prepare_supports_first_release_without_existing_manifest() {
+  local fixture
+  fixture="$(create_fixture first-release one)"
+  rm "${fixture}/app-release.json"
+  run_prepare "${fixture}" >"${fixture}/stdout"
+  assert_file_present "${fixture}/app-release.json"
+  grep -q '"version": "1.0.0"' "${fixture}/app-release.json" ||
+    fail "first release did not create release metadata"
+}
+
 test_publish_uses_fixed_node_program() {
   if grep -Fq "node -e" "${PUBLISH_SCRIPT}"; then
     fail "publish script still interpolates JavaScript source with node -e"
@@ -250,6 +261,7 @@ test_prepare_is_atomic_when_manifest_is_malformed
 test_prepare_publishes_only_after_signing
 test_prepare_generates_description_from_project_name
 test_prepare_includes_signature_fingerprint
+test_prepare_supports_first_release_without_existing_manifest
 test_publish_uses_fixed_node_program
 test_publish_handles_hostile_json_values
 

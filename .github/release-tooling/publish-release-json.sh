@@ -6,6 +6,10 @@ VERSION="${1:?Usage: $0 <version>}"
 RELEASE_JSON="${RELEASE_JSON:-app-release.json}"
 BRANCH="${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}"
 
+RELEASE_JSON="${RELEASE_JSON}" bash \
+  "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/validate-release-manifest.sh" \
+  "${VERSION}"
+
 read_field() {
   node - "${RELEASE_JSON}" "$1" <<'NODE'
 const fs = require("fs");
@@ -18,28 +22,10 @@ if (value !== undefined && value !== null) {
 NODE
 }
 
-JSON_VERSION="$(read_field version)"
-if [ "${JSON_VERSION}" != "${VERSION}" ]; then
-  echo "ERROR: ${RELEASE_JSON} describes '${JSON_VERSION}', expected '${VERSION}'" >&2
-  exit 1
-fi
-
 DOWNLOAD_URL="$(read_field download_url)"
 SIGNATURE_URL="$(read_field signature_download_url)"
 SIGNATURE_FINGERPRINT="$(read_field signature_key_fingerprint)"
 SHA256="$(read_field sha256)"
-if [ -z "${DOWNLOAD_URL}" ]; then
-  echo "ERROR: ${RELEASE_JSON} has no download_url" >&2
-  exit 1
-fi
-if [[ ! "${SHA256}" =~ ^[0-9a-f]{64}$ ]]; then
-  echo "ERROR: ${RELEASE_JSON} has no valid lowercase sha256 digest" >&2
-  exit 1
-fi
-if [ -n "${SIGNATURE_URL}" ] && [[ ! "${SIGNATURE_FINGERPRINT}" =~ ^[A-Fa-f0-9]{40}$ ]]; then
-  echo "ERROR: ${RELEASE_JSON} has no valid signature_key_fingerprint" >&2
-  exit 1
-fi
 
 APK_ATTEMPTS="${APK_ATTEMPTS:-30}"
 SIGNATURE_ATTEMPTS="${SIGNATURE_ATTEMPTS:-6}"

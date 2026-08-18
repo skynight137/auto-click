@@ -70,10 +70,16 @@ manifest_validation_block="$(
     capture { print }
   ' "${WORKFLOW}"
 )"
-grep -Fq "JSON.parse(require('fs').readFileSync('app-release.json', 'utf8'))" \
+grep -Fq 'bash .github/release-tooling/validate-release-manifest.sh' \
   <<<"${manifest_validation_block}" ||
-  fail "release workflow does not parse app-release.json before semantic-release"
+  fail "release workflow does not use the shared release manifest validator"
+grep -Fq 'if [[ -f app-release.json ]]' <<<"${manifest_validation_block}" ||
+  fail "release workflow does not support a first release without a manifest"
 
+grep -Fq '.github/release-tooling/validate-release-manifest.sh' "${WORKFLOW}" ||
+  fail "release workflow does not use the global manifest validator"
+grep -Fq '.github/release-tooling/test-release-manifest.sh' "${WORKFLOW}" ||
+  fail "release workflow does not use the global manifest tests"
 grep -Fq '.github/release-tooling/test-release-artifacts.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global release-tooling test namespace"
 grep -Fq '.github/release-tooling/prepare-release.sh' "${ROOT_DIR}/.releaserc" ||

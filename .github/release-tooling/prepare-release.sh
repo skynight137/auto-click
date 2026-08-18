@@ -160,7 +160,9 @@ const [
   projectName,
 ] =
   process.argv.slice(2);
-const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+const manifest = fs.existsSync(manifestPath)
+  ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+  : {};
 const releaseBase = `https://github.com/${repository}/releases/download/v${version}`;
 const numericSize = Number(sizeBytes);
 
@@ -185,6 +187,7 @@ manifest.size_bytes = numericSize;
 
 fs.writeFileSync(outputPath, `${JSON.stringify(manifest, null, 2)}\n`);
 NODE
+RELEASE_JSON="${MANIFEST_TEMP}" bash "${SCRIPT_DIR}/validate-release-manifest.sh" "${VERSION}"
 
 mv "${APK_TEMP}" "${APK_DESTINATION}"
 APK_TEMP=""

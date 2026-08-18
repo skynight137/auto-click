@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - dev
   workflow_dispatch:
 
 jobs:
@@ -86,12 +87,17 @@ jobs:
 
       - name: Validate release manifest
         run: |
-          node -e "const manifest = JSON.parse(require('fs').readFileSync('app-release.json', 'utf8')); if (!manifest.version || !manifest.download_url || !/^[0-9a-f]{64}$/.test(manifest.sha256)) process.exit(1); if (manifest.signature_download_url && !/^[A-Fa-f0-9]{40}$/.test(manifest.signature_key_fingerprint || '')) process.exit(1); console.log('release manifest JSON valid')"
+          if [[ -f app-release.json ]]; then
+            bash .github/release-tooling/validate-release-manifest.sh
+          else
+            echo "No previous release manifest; the first release will create app-release.json"
+          fi
 
       - name: Verify release scripts
         run: |
           bash -n .github/release-tooling/*.sh
           bash .github/release-tooling/test-release-workflow.sh
+          bash .github/release-tooling/test-release-manifest.sh
           bash .github/release-tooling/test-release-artifacts.sh
 
       - name: Import GPG key

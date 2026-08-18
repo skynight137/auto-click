@@ -204,7 +204,9 @@ created it.
 
 ## Release manifest
 
-The app update metadata is stored in `/app-release.json`:
+The app update metadata is generated at `/app-release.json` after a successful
+release. A new clone does not need to carry a placeholder manifest; the first
+release creates this app-specific file from the verified APK and signature.
 
 ```json
 {
@@ -247,9 +249,11 @@ Run the repository-managed toolchain before opening a release pull request:
 source .bin/env.sh 2>/dev/null || true
 ./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
 npm ci --include=dev
-node -e "JSON.parse(require('fs').readFileSync('app-release.json', 'utf8')); console.log('release JSON valid')"
-node -e 'const m=require("./app-release.json"); if (!m.version || !m.download_url || !/^[0-9a-f]{64}$/.test(m.sha256)) process.exit(1); console.log("release metadata valid")'
-node -e 'const m=require("./app-release.json"); if (m.signature_download_url && !/^[A-Fa-f0-9]{40}$/.test(m.signature_key_fingerprint || "")) process.exit(1); console.log("release signature metadata valid")'
+if [[ -f app-release.json ]]; then
+  bash .github/release-tooling/validate-release-manifest.sh
+else
+  echo "No previous release manifest; first release will create it"
+fi
 node -e "JSON.parse(require('fs').readFileSync('.releaserc', 'utf8')); console.log('semantic-release config valid')"
 bash -n scripts/setup.sh .github/release-tooling/*.sh
 bash .github/release-tooling/test-release-workflow.sh
