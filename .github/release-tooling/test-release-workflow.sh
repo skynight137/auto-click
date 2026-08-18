@@ -53,7 +53,7 @@ setup_block="$(
 )"
 grep -Fq 'KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}' <<<"${setup_block}" ||
   fail "keystore payload is not passed through the step environment"
-grep -Fq 'test -s app/keystore.jks' <<<"${setup_block}" ||
+grep -Fq 'KEYSTORE_PATH="$(release_tooling_keystore_path)"' <<<"${setup_block}" ||
   fail "decoded keystore is not checked for non-empty output"
 
 manifest_validation_line="$(grep -n -- "- name: Validate release manifest" "${WORKFLOW}" | cut -d: -f1 || true)"
@@ -73,7 +73,7 @@ manifest_validation_block="$(
 grep -Fq 'bash .github/release-tooling/validate-release-manifest.sh' \
   <<<"${manifest_validation_block}" ||
   fail "release workflow does not use the shared release manifest validator"
-grep -Fq 'if [[ -f app-release.json ]]' <<<"${manifest_validation_block}" ||
+grep -Fq 'RELEASE_JSON="$(release_tooling_release_json)"' <<<"${manifest_validation_block}" ||
   fail "release workflow does not support a first release without a manifest"
 
 grep -Fq '.github/release-tooling/validate-release-manifest.sh' "${WORKFLOW}" ||
@@ -82,12 +82,12 @@ grep -Fq '.github/release-tooling/test-release-manifest.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global manifest tests"
 grep -Fq '.github/release-tooling/test-release-artifacts.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global release-tooling test namespace"
-grep -Fq '.github/release-tooling/prepare-release.sh' "${ROOT_DIR}/.releaserc" ||
+grep -Fq '.github/release-tooling/prepare-release.sh' "${ROOT_DIR}/.releaserc.cjs" ||
   fail "semantic-release config does not use the global release-tooling namespace"
 
 if rg -n --glob '!test-release-workflow.sh' --glob '!test-release-artifacts.sh' \
   'Auto ?Click|AutoClick|copy-note' "${ROOT_DIR}/.github/release-tooling" \
-  "${ROOT_DIR}/.github/workflows/release.yml" "${ROOT_DIR}/.releaserc"; then
+  "${ROOT_DIR}/.github/workflows/release.yml" "${ROOT_DIR}/.releaserc.cjs"; then
   fail "global release tooling still contains clone-specific identity"
 fi
 

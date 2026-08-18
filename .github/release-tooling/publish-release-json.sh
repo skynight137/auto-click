@@ -3,11 +3,14 @@
 set -euo pipefail
 
 VERSION="${1:?Usage: $0 <version>}"
-RELEASE_JSON="${RELEASE_JSON:-app-release.json}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=release-config.sh
+source "${SCRIPT_DIR}/release-config.sh"
+RELEASE_JSON="$(release_tooling_release_json)"
 BRANCH="${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}"
 
 RELEASE_JSON="${RELEASE_JSON}" bash \
-  "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/validate-release-manifest.sh" \
+  "${SCRIPT_DIR}/validate-release-manifest.sh" \
   "${VERSION}"
 
 read_field() {

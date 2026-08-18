@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+release_tooling_android_module() {
+  local module="${ANDROID_MODULE:-app}"
+
+  if [[ ! "${module}" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+    echo "ERROR: ANDROID_MODULE must be a simple Gradle module directory name" >&2
+    return 1
+  fi
+
+  printf '%s\n' "${module}"
+}
+
+release_tooling_release_json() {
+  printf '%s\n' "${RELEASE_JSON:-app-release.json}"
+}
+
+release_tooling_version_file() {
+  printf '%s/gradle.properties\n' "$(release_tooling_android_module)"
+}
+
+release_tooling_release_dir() {
+  printf '%s/build/outputs/apk/release\n' "$(release_tooling_android_module)"
+}
+
+release_tooling_keystore_path() {
+  printf '%s/keystore.jks\n' "$(release_tooling_android_module)"
+}

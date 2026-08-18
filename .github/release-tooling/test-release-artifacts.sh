@@ -25,11 +25,14 @@ assert_file_present() {
 create_fixture() {
   local name="$1"
   local gradle_mode="$2"
+  local module="${3:-app}"
+  local release_json="${4:-app-release.json}"
   local fixture="${TEST_ROOT}/${name}"
 
-  mkdir -p "${fixture}/app/build/outputs/apk/release"
-  mkdir -p "${fixture}/app" "${fixture}/.github/release-tooling" "${fixture}/bin"
+  mkdir -p "${fixture}/${module}/build/outputs/apk/release"
+  mkdir -p "${fixture}/${module}" "${fixture}/.github/release-tooling" "${fixture}/bin"
   cp "${PREPARE_SCRIPT}" "${fixture}/.github/release-tooling/prepare-release.sh"
+  cp "${ROOT_DIR}/.github/release-tooling/release-config.sh" "${fixture}/.github/release-tooling/"
   cp "${ROOT_DIR}/.github/release-tooling/github-repository.sh" "${fixture}/.github/release-tooling/"
   cp "${ROOT_DIR}/.github/release-tooling/validate-release-manifest.sh" "${fixture}/.github/release-tooling/"
   cp "${PUBLISH_SCRIPT}" "${fixture}/.github/release-tooling/publish-release-json.sh"
@@ -40,10 +43,10 @@ EOF
   cat >"${fixture}/gradle.properties" <<'EOF'
 release.repository=owner/repository
 EOF
-  cat >"${fixture}/app/gradle.properties" <<'EOF'
+  cat >"${fixture}/${module}/gradle.properties" <<'EOF'
 version = 0.1.0
 EOF
-  cat >"${fixture}/app-release.json" <<'EOF'
+  cat >"${fixture}/${release_json}" <<'EOF'
 {
   "created_at": "2026-01-01T00:00:00.000Z",
   "description": "previous release",
@@ -65,11 +68,11 @@ case "${gradle_mode}" in
   zero)
     ;;
   one)
-    printf 'apk' > app/build/outputs/apk/release/TemplateApp-release.apk
+    printf 'apk' > ${module}/build/outputs/apk/release/TemplateApp-release.apk
     ;;
   multiple)
-    printf 'apk' > app/build/outputs/apk/release/TemplateApp-release.apk
-    printf 'stale' > app/build/outputs/apk/release/Other-release.apk
+    printf 'apk' > ${module}/build/outputs/apk/release/TemplateApp-release.apk
+    printf 'stale' > ${module}/build/outputs/apk/release/Other-release.apk
     ;;
 esac
 EOF
@@ -109,6 +112,8 @@ EOF
 run_prepare() {
   local fixture="$1"
   local version="${2:-1.0.0}"
+  local module="${4:-app}"
+  local release_json="${5:-app-release.json}"
   (
     cd "${fixture}"
     if [[ "${3:-}" == GPG_STUB_FAIL=* ]]; then
@@ -118,6 +123,8 @@ run_prepare() {
       GITHUB_REPOSITORY=owner/repository \
       GPG_FINGERPRINT="${TEST_FINGERPRINT}" \
       GPG_PASSPHRASE= \
+      ANDROID_MODULE="${module}" \
+      RELEASE_JSON="${release_json}" \
       bash .github/release-tooling/prepare-release.sh "${version}"
   )
 }
@@ -223,6 +230,36 @@ test_prepare_supports_first_release_without_existing_manifest() {
     fail "first release did not create release metadata"
 }
 
+test_prepare_supports_generic_android_module_and_manifest() {
+  local fixture
+  fixture="$(create_fixture configured-paths one mobile release-metadata.json)"
+  run_prepare "${fixture}" 1.0.0 "" mobile release-metadata.json >"${fixture}/stdout"
+
+  assert_file_present "${fixture}/mobile/build/outputs/apk/release/TemplateApp-1.0.0.apk"
+  assert_file_present "${fixture}/mobile/build/outputs/apk/release/TemplateApp-1.0.0.apk.asc"
+  grep -q '"version": "1.0.0"' "${fixture}/release-metadata.json" ||
+    fail "configured release manifest did not receive the release version"
+  grep -q '^version = 1.0.0$' "${fixture}/mobile/gradle.properties" ||
+    fail "configured Android module version file was not updated"
+}
+
+test_prepare_rejects_unsafe_android_module() {
+  local fixture
+  fixture="$(create_fixture unsafe-module one)"
+  if (
+    cd "${fixture}"
+    ANDROID_MODULE="../outside" \
+      GITHUB_REPOSITORY=owner/repository \
+      GPG_FINGERPRINT="${TEST_FINGERPRINT}" \
+      bash .github/release-tooling/prepare-release.sh 1.0.0
+  ) >"${fixture}/stdout" 2>"${fixture}/stderr"; then
+    fail "prepare accepted an unsafe Android module path"
+  fi
+  grep -q "ANDROID_MODULE must be a simple Gradle module directory name" \
+    "${fixture}/stderr" ||
+    fail "unsafe Android module failure did not explain the validation"
+}
+
 test_publish_uses_fixed_node_program() {
   if grep -Fq "node -e" "${PUBLISH_SCRIPT}"; then
     fail "publish script still interpolates JavaScript source with node -e"
@@ -262,6 +299,8 @@ test_prepare_publishes_only_after_signing
 test_prepare_generates_description_from_project_name
 test_prepare_includes_signature_fingerprint
 test_prepare_supports_first_release_without_existing_manifest
+test_prepare_supports_generic_android_module_and_manifest
+test_prepare_rejects_unsafe_android_module
 test_publish_uses_fixed_node_program
 test_publish_handles_hostile_json_values
 

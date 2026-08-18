@@ -4,9 +4,13 @@ set -euo pipefail
 
 VERSION="${1:?Usage: $0 <version>}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=release-config.sh
+source "${SCRIPT_DIR}/release-config.sh"
 # shellcheck source=github-repository.sh
 source "${SCRIPT_DIR}/github-repository.sh"
-RELEASE_JSON="${RELEASE_JSON:-app-release.json}"
+RELEASE_JSON="$(release_tooling_release_json)"
+VERSION_FILE="$(release_tooling_version_file)"
+RELEASE_DIR="$(release_tooling_release_dir)"
 GPG_HOME=""
 APK_TEMP=""
 SIGNATURE_TEMP=""
@@ -21,7 +25,7 @@ cleanup() {
   [[ -z "${MANIFEST_TEMP}" ]] || rm -f "${MANIFEST_TEMP}"
 
   if [[ "${RELEASE_SUCCEEDED}" != "1" && -n "${VERSION_BACKUP}" && -f "${VERSION_BACKUP}" ]]; then
-    cp "${VERSION_BACKUP}" app/gradle.properties
+    cp "${VERSION_BACKUP}" "${VERSION_FILE}"
   fi
   [[ -z "${VERSION_BACKUP}" ]] || rm -f "${VERSION_BACKUP}"
 }
@@ -35,7 +39,6 @@ if [ -z "${ROOT_PROJECT_NAME}" ]; then
 fi
 
 APK_NAME="${ROOT_PROJECT_NAME}-${VERSION}.apk"
-RELEASE_DIR="app/build/outputs/apk/release"
 APK_DESTINATION="${RELEASE_DIR}/${APK_NAME}"
 REMOTE_URL="$(git config --get remote.origin.url 2>/dev/null || true)"
 REPOSITORY="$(github_repository_for_release "${GITHUB_REPOSITORY:-}" "${REMOTE_URL}")"
@@ -60,9 +63,9 @@ fi
 echo "Preparing ${APK_NAME}..."
 
 VERSION_BACKUP="$(mktemp)"
-cp app/gradle.properties "${VERSION_BACKUP}"
-sed -i "s/^version\s*=.*/version = ${VERSION}/" app/gradle.properties
-echo "Updated app/gradle.properties to version ${VERSION}"
+cp "${VERSION_FILE}" "${VERSION_BACKUP}"
+sed -i "s/^version\s*=.*/version = ${VERSION}/" "${VERSION_FILE}"
+echo "Updated ${VERSION_FILE} to version ${VERSION}"
 
 ./gradlew --stop || true
 ./gradlew assembleRelease --stacktrace

@@ -2,7 +2,10 @@
 
 set -euo pipefail
 
-RELEASE_JSON="${RELEASE_JSON:-app-release.json}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=release-config.sh
+source "${SCRIPT_DIR}/release-config.sh"
+RELEASE_JSON="$(release_tooling_release_json)"
 EXPECTED_VERSION="${1:-}"
 
 node - "${RELEASE_JSON}" "${EXPECTED_VERSION}" <<'NODE'
