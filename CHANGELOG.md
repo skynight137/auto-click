@@ -1,3 +1,9 @@
+## 1.0.0-dev.1 (2026-08-18)
+
+### Bug Fixes
+
+* many issues - phase 1 ([5757a28](https://github.com/skynight137/auto-click/commit/5757a28137ee7e3f250a33fba44e4f37a4f9ee13))
+
 # Changelog
 
 All notable changes to Auto Click will be documented in this file.
