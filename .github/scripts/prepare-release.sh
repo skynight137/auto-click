@@ -173,7 +173,7 @@ if (!/^[A-Fa-f0-9]{40}$/.test(signatureKeyFingerprint)) {
 manifest.created_at = new Date().toISOString();
 manifest.version = version;
 const isDevelopment = version.includes("-");
-manifest.description = `Copy Note ${version} ${
+manifest.description = `Auto Click ${version} ${
   isDevelopment ? "development" : "stable"
 } release.`;
 manifest.download_url = `${releaseBase}/${apkName}`;

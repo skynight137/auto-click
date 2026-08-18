@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Copy Note</string>
+  <string name="app_name">Auto Click</string>
+  <string name="accessibility_service_description">AutoClick uses the Accessibility Service to automatically tap targets on your screen. No personal data is read or collected.</string>
 </resources>

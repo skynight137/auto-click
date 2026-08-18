@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CopyNote"
+rootProject.name = "AutoClick"
 include(":app")

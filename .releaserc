@@ -49,7 +49,7 @@
       {
         "assets": [
           {
-            "path": "app/build/outputs/apk/release/CopyNote-*.apk*"
+            "path": "app/build/outputs/apk/release/AutoClick-*.apk*"
           }
         ],
         "successComment": false

@@ -1,81 +1,51 @@
-# Copy Note
+# Auto Click
 
-Copy Note is a private, offline Android app for keeping account details
-available when you need to copy them quickly. Entries can be searched, pinned,
-edited, copied one field at a time, and backed up through YAML or CSV files.
+Auto Click is an Android tap-automation app. It uses Android's
+`AccessibilityService` to perform user-configured taps, gesture paths, and
+system-navigation actions while another app is in the foreground.
 
-> Copy Note stores data locally. It does not provide cloud sync or an online
-> account service.
+The app does not read on-screen content or provide an online account service.
+Tap coordinates, timing, and preset configuration stay on the device unless
+the user explicitly exports a preset file.
 
 ## Features
 
-- Add, edit, and delete entries without preparing an import file.
-- Search account numbers or usernames by prefix. The local index keeps searches
-  bounded and responsive for large collections.
-- Pin important entries to the Quick access panel without changing their
-  position in the main list.
-- Copy usernames or passwords with one tap.
-- Mask passwords until they are explicitly revealed.
-- Use the Quick access panel to keep frequently switched accounts together.
-  Pin each account once with the pin button, then tap **Open** to jump to it or
-  **User**/**Pass** to copy credentials without searching. Opening an account
-  clears the search, preserves the main list and its ordering, and moves the
-  scroll target to that account on every Open tap so you can continue to the
-  next account. Pinning or unpinning also keeps the loaded list window in place.
-  The panel stays at the top of the screen and marks the account most recently
-  used.
-- Import YAML or CSV files with replace or merge behavior.
-- Validate backup previews and reject malformed, empty, or oversized input
-  instead of silently treating it as an empty import.
-- Export YAML or CSV files through Android's file picker.
-- Export a credential-free app log for troubleshooting through the labeled
-  **Export app log** action. The log includes safe package, build, device, and
-  release-page metadata.
-- Open the repository's GitHub Releases page from **Open release page** in the
-  More actions menu to download and install updates manually.
-- Keep entries in app-private local data between app launches.
+- Record tap points and gesture paths with the floating accessibility overlay.
+- Configure hold duration, action delay, repetitions, loop count, or a
+  stop-after duration.
+- Run a click sequence forever or for a bounded number of loops.
+- Add optional timing jitter for interval, duration, and radius.
+- Use a draggable floating control button while an automation session runs.
+- Open another installed launcher app from the overlay app picker.
+- Add system-navigation actions such as Back, Home, Notifications, and Recents.
+- Save, rename, delete, import, and export JSON presets.
+- Choose system, light, or dark appearance and personalize the interface.
+- Detect common OEM background-start settings and provide battery/autostart
+  guidance.
 
-## Security and privacy
+## Permissions and privacy
 
-- Entries remain in app-private local storage.
-- Internal storage uses an app-private indexed SQLCipher database. Its database
-  passphrase is wrapped by an Android Keystore key and is never stored in
-  plaintext preferences. Existing `accounts.db` data is migrated in place only
-  after row verification, with a temporary recovery copy retained during the
-  replacement.
-- If Android Keystore key material is invalidated or the app is uninstalled,
-  encrypted local data may be unrecoverable. Export a YAML or CSV backup before
-  making device or app-data changes.
-- Copied usernames and passwords are marked as sensitive clipboard content so
-  Android can suppress them from clipboard previews and history where supported.
-- YAML and CSV files explicitly exported by the user are plaintext backups.
-- Copy Note does not send entries to a server or log credential values. The
-  optional app log contains labeled package, version, build, update-channel,
-  release-page, device, and ABI metadata plus sanitized error details only.
-  Device fields are normalized and bounded; release-page credentials, query
-  values, and fragments are removed before logging.
+Auto Click requires the Android Accessibility Service permission so it can call
+`dispatchGesture()`. It also uses vibration, notifications, foreground-service,
+and battery-optimization permissions for the floating control and reliable
+background execution.
 
-## Troubleshooting local storage
+The accessibility-service configuration explicitly disables window-content
+retrieval and only subscribes to window-state changes. Auto Click does not read
+screen text or collect personal data. The manifest does not request Internet
+access; OEM settings and launcher-app discovery are handled on-device.
 
-- Restarting the app is safe and does not reset or replace local data.
-- If local entries cannot be opened, use the **Import backup** action and choose
-  a YAML or CSV backup.
-- If the Android Keystore key is lost or invalidated, the encrypted local
-  database cannot be regenerated safely. Restore from an explicit backup
-  instead; the app will not silently replace the database key.
-- Exported YAML and CSV files are plaintext. Protect them like any other
-  credential backup.
-- If support asks for diagnostics, use **Export app log** in the top bar and
-  share only the resulting log file.
-- To update the app, open **Open release page**, download the desired APK from
-  GitHub Releases, and follow Android's installer prompts.
-- Clearing app data or uninstalling the app removes the app-private entries.
+Preset JSON files exported through Android's file picker can contain tap
+coordinates, timing values, action types, and selected package names. Protect
+exported files if they contain sensitive workflow information.
 
 ## Requirements
 
 For users:
 
 - Android 8.0 or newer (API 26+).
+- Accessibility Service enabled for Auto Click.
+- Battery optimization exemption recommended for long-running automation.
 
 For development:
 
@@ -96,10 +66,10 @@ source .bin/env.sh
 The debug APK is written to:
 
 ```text
-app/build/outputs/apk/debug/CopyNote-debug.apk
+app/build/outputs/apk/debug/AutoClick-debug.apk
 ```
 
-The debug application ID is `com.copynote.app.debug`. Install it from Android
+The debug application ID is `com.autoclick.app.debug`. Install it from Android
 Studio or with a connected device:
 
 ```bash
@@ -110,21 +80,15 @@ Development Gradle commands use the persistent daemon for faster repeat runs.
 
 ## Verification
 
-Run the unit tests, Android lint, and debug build together:
+Run the available build checks and debug build together:
 
 ```bash
 source .bin/env.sh
 ./gradlew check :app:assembleDebug
 ```
 
-The test suite covers:
-
-- YAML and CSV round trips.
-- App-private local storage persistence.
-- Entry ordering, search, copy state, import, and persistence transitions.
-- Add, edit, delete, and Android ViewModel construction behavior.
-- Encrypted account-database migration and release-page update navigation.
-- Compose UI smoke coverage for the empty state and accessible entry actions.
+The archived app source did not include automated Android or JVM test sources.
+Add tests alongside future behavior changes.
 
 ## Releases
 
@@ -138,20 +102,21 @@ main ──> stable release
 The release pipeline:
 
 1. Calculates the next version from commit messages.
-2. Updates the Android version and changelog.
-3. Builds and signs `CopyNote-<version>.apk`.
+2. Updates `app/gradle.properties` and the changelog.
+3. Builds and signs `AutoClick-<version>.apk`.
 4. Publishes the APK, detached signature, and release metadata to GitHub.
 
-Use **Open release page** in the app's More actions menu to open the GitHub
-Releases page for manual update downloads. Android handles the APK installation
-and package-signature checks.
+The current app does not contain an automatic updater. Users install updates
+manually from the Auto Click GitHub Releases page. `app-release.json` is
+published metadata for release tooling and distribution records; the app does
+not fetch or parse it.
 
 Release builds require the configured Android signing keystore and release
 secrets. See [docs/releasing.md](docs/releasing.md) for the complete release
 process and local verification commands.
 
-Published builds are available from the GitHub Releases page for the repository
-declared by `release.repository` in `gradle.properties`.
+The release repository is declared by `release.repository` in
+`gradle.properties`.
 
 ## Contributing
 
