@@ -278,6 +278,8 @@ rootProject.name = "TemplateApp"
 ```
 
 and an Android module with its own `gradle.properties` version file. The
+`rootProject.name` declaration may include a trailing Kotlin `//` comment; the
+validated name is used for the APK filename and generated keystore subject.
 generic artifact and keystore tests include a `mobile` module fixture and an
 app-specific `release-metadata.json` result, so the shared scripts can be
 exercised without changing their names:

@@ -43,7 +43,7 @@ release_tooling_root_project_name() {
 
   project_name="$(
     sed -nE \
-      's/^[[:space:]]*rootProject\.name[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' \
+      's/^[[:space:]]*rootProject\.name[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*(\/\/.*)?$/\1/p' \
       "${settings_file}" |
       head -1
   )"
@@ -62,13 +62,19 @@ release_tooling_root_project_name() {
 }
 
 release_tooling_version_file() {
-  printf '%s/gradle.properties\n' "$(release_tooling_android_module)"
+  local module
+  module="$(release_tooling_android_module)" || return 1
+  printf '%s/gradle.properties\n' "${module}"
 }
 
 release_tooling_release_dir() {
-  printf '%s/build/outputs/apk/release\n' "$(release_tooling_android_module)"
+  local module
+  module="$(release_tooling_android_module)" || return 1
+  printf '%s/build/outputs/apk/release\n' "${module}"
 }
 
 release_tooling_keystore_path() {
-  printf '%s/keystore.jks\n' "$(release_tooling_android_module)"
+  local module
+  module="$(release_tooling_android_module)" || return 1
+  printf '%s/keystore.jks\n' "${module}"
 }

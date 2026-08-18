@@ -27,6 +27,13 @@ EOF
 [[ "$(release_tooling_root_project_name "${settings_file}")" == "Template App" ]] ||
   fail "root project name was not parsed from the generic settings fixture"
 
+cat >"${settings_file}" <<'EOF'
+rootProject.name = "Template App" // release identity
+EOF
+
+[[ "$(release_tooling_root_project_name "${settings_file}")" == "Template App" ]] ||
+  fail "root project name with a trailing Kotlin comment was not parsed"
+
 printf 'include(":app")\n' >"${settings_file}"
 if release_tooling_root_project_name "${settings_file}" >/dev/null 2>"${TEST_ROOT}/missing.stderr"; then
   fail "missing root project name was accepted"
@@ -53,5 +60,17 @@ grep -Fq "unsupported APK filename characters" "${TEST_ROOT}/unsafe.stderr" ||
   fail "release directory was not derived from the configured module"
 [[ "$(ANDROID_MODULE=mobile release_tooling_keystore_path)" == "mobile/keystore.jks" ]] ||
   fail "keystore path was not derived from the configured module"
+
+for helper in \
+  release_tooling_version_file \
+  release_tooling_release_dir \
+  release_tooling_keystore_path; do
+  if ANDROID_MODULE="../unsafe" "${helper}" >/dev/null 2>"${TEST_ROOT}/${helper}.stderr"; then
+    fail "${helper} accepted an invalid Android module"
+  fi
+  grep -Fq "ANDROID_MODULE must be a simple Gradle module directory name" \
+    "${TEST_ROOT}/${helper}.stderr" ||
+    fail "${helper} did not preserve the invalid module error"
+done
 
 echo "Release configuration tests passed"
