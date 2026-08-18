@@ -10,3 +10,4 @@
 - [Release fixture parsing](release-fixture-parsing.md) — keep synthetic Gradle project names at column 1 because release preparation parses exact settings lines.
 - [Quick access navigation](quick-access-navigation.md) — opening a pinned account clears search but preserves the ordered main list and moves only the scroll target.
 - [Strict JSON import fields](strict-json-import-fields.md) — reject malformed present values; optional JSON helpers must not silently replace them with defaults.
+- [Android instrumentation service seams](android-instrumentation-service-seams.md) — use package-visible state seams; framework lifecycle callbacks may be protected.
