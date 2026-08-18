@@ -1,0 +1,9 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "2DF-3IKSojfXz0kQgKZ7K"
+uri = "file://docs/2026-08-19-main-app-code-review.md"
+type = "text"
+title = "Main Android AutoClick Application Review"
+description = "Consolidated read-only review covering correctness, readability, architecture, security, performance, verification evidence, and prioritized remediation findings."
