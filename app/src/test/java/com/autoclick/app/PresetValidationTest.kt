@@ -50,6 +50,27 @@ class PresetValidationTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun parseRejectsPresentPathWithTheWrongJsonType() {
+        PresetStore.parseJsonString(validPresetJson().replace("\"path\": []", "\"path\": {}"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun parseRejectsPresentSecondPathWithTheWrongJsonType() {
+        PresetStore.parseJsonString(validPresetJson().replace("\"path2\": []", "\"path2\": {}"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun parseRejectsRepetitionsThatOverflowTheGestureModel() {
+        PresetStore.parseJsonString(
+            validPresetJson()
+                .replace(
+                    "\"type\": \"tap\",",
+                    "\"type\": \"tap\", \"repetitions\": 4294967297,",
+                )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun importReaderRejectsInputOverTheConfiguredByteLimit() {
         val oversized =
             ByteArrayInputStream(ByteArray(PresetStore.MAX_IMPORT_BYTES + 1) { 'x'.code.toByte() })

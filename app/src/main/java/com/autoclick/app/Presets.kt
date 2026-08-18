@@ -329,7 +329,7 @@ object PresetStore {
         val gestures =
             (0 until ptsArr.length()).map { i ->
                 val po = ptsArr.getJSONObject(i)
-                val pathArr = po.optJSONArray("path")
+                val pathArr = optionalJSONArray(po, "path")
                 if (pathArr != null && pathArr.length() > MAX_PATH_POINTS) {
                     throw IllegalArgumentException("A gesture path contains too many points.")
                 }
@@ -343,7 +343,7 @@ object PresetStore {
                             )
                         }
                     } else emptyList()
-                val path2Arr = po.optJSONArray("path2")
+                val path2Arr = optionalJSONArray(po, "path2")
                 if (path2Arr != null && path2Arr.length() > MAX_PATH_POINTS) {
                     throw IllegalArgumentException("A gesture path contains too many points.")
                 }
@@ -357,6 +357,10 @@ object PresetStore {
                             )
                         }
                     } else emptyList()
+                val repetitions = optionalLong(po, "repetitions", 1L)
+                if (repetitions !in 1L..MAX_LOOP_COUNT) {
+                    throw IllegalArgumentException("Gesture repetitions are invalid.")
+                }
                 PresetGesture(
                     id = po.getString("id"),
                     x = po.getDouble("x").toFloat(),
@@ -364,7 +368,7 @@ object PresetStore {
                     name = optionalString(po, "name", ""),
                     holdDurationMs = optionalLong(po, "holdDurationMs", -1L),
                     actionDelayMs = optionalLong(po, "actionDelayMs", -1L),
-                    repetitions = optionalLong(po, "repetitions", 1L).toInt(),
+                    repetitions = repetitions.toInt(),
                     type = optionalString(po, "type", "tap"),
                     path = path,
                     path2 = path2,
@@ -396,6 +400,15 @@ object PresetStore {
     private fun optionalBoolean(o: JSONObject, key: String, default: Boolean): Boolean {
         if (!o.has(key)) return default
         return o.get(key) as? Boolean ?: throw IllegalArgumentException("$key must be a boolean.")
+    }
+
+    private fun optionalJSONArray(o: JSONObject, key: String): JSONArray? {
+        if (!o.has(key)) return null
+        return try {
+            o.getJSONArray(key)
+        } catch (e: org.json.JSONException) {
+            throw IllegalArgumentException("$key must be an array.", e)
+        }
     }
 
     private fun optionalLong(o: JSONObject, key: String, default: Long): Long {
