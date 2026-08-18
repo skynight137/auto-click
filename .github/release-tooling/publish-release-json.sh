@@ -3,7 +3,7 @@
 set -euo pipefail
 
 VERSION="${1:?Usage: $0 <version>}"
-RELEASE_JSON="app-release.json"
+RELEASE_JSON="${RELEASE_JSON:-app-release.json}"
 BRANCH="${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}"
 
 read_field() {

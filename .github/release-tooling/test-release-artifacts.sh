@@ -3,8 +3,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PREPARE_SCRIPT="${ROOT_DIR}/.github/scripts/prepare-release.sh"
-PUBLISH_SCRIPT="${ROOT_DIR}/.github/scripts/publish-release-json.sh"
+PREPARE_SCRIPT="${ROOT_DIR}/.github/release-tooling/prepare-release.sh"
+PUBLISH_SCRIPT="${ROOT_DIR}/.github/release-tooling/publish-release-json.sh"
 TEST_ROOT="$(mktemp -d)"
 TEST_FINGERPRINT="0123456789ABCDEF0123456789ABCDEF01234567"
 trap 'rm -rf "${TEST_ROOT}"' EXIT
@@ -28,13 +28,13 @@ create_fixture() {
   local fixture="${TEST_ROOT}/${name}"
 
   mkdir -p "${fixture}/app/build/outputs/apk/release"
-  mkdir -p "${fixture}/app" "${fixture}/.github/scripts" "${fixture}/bin"
-  cp "${PREPARE_SCRIPT}" "${fixture}/.github/scripts/prepare-release.sh"
-  cp "${ROOT_DIR}/.github/scripts/github-repository.sh" "${fixture}/.github/scripts/"
-  cp "${PUBLISH_SCRIPT}" "${fixture}/.github/scripts/publish-release-json.sh"
+  mkdir -p "${fixture}/app" "${fixture}/.github/release-tooling" "${fixture}/bin"
+  cp "${PREPARE_SCRIPT}" "${fixture}/.github/release-tooling/prepare-release.sh"
+  cp "${ROOT_DIR}/.github/release-tooling/github-repository.sh" "${fixture}/.github/release-tooling/"
+  cp "${PUBLISH_SCRIPT}" "${fixture}/.github/release-tooling/publish-release-json.sh"
 
   cat >"${fixture}/settings.gradle.kts" <<'EOF'
-rootProject.name = "AutoClick"
+rootProject.name = "TemplateApp"
 EOF
   cat >"${fixture}/gradle.properties" <<'EOF'
 release.repository=owner/repository
@@ -46,8 +46,8 @@ EOF
 {
   "created_at": "2026-01-01T00:00:00.000Z",
   "description": "previous release",
-  "download_url": "https://github.com/owner/repository/releases/download/v0.1.0/AutoClick-0.1.0.apk",
-  "signature_download_url": "https://github.com/owner/repository/releases/download/v0.1.0/AutoClick-0.1.0.apk.asc",
+  "download_url": "https://github.com/owner/repository/releases/download/v0.1.0/TemplateApp-0.1.0.apk",
+  "signature_download_url": "https://github.com/owner/repository/releases/download/v0.1.0/TemplateApp-0.1.0.apk.asc",
   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "size_bytes": 10,
   "version": "0.1.0"
@@ -64,10 +64,10 @@ case "${gradle_mode}" in
   zero)
     ;;
   one)
-    printf 'apk' > app/build/outputs/apk/release/AutoClick-release.apk
+    printf 'apk' > app/build/outputs/apk/release/TemplateApp-release.apk
     ;;
   multiple)
-    printf 'apk' > app/build/outputs/apk/release/AutoClick-release.apk
+    printf 'apk' > app/build/outputs/apk/release/TemplateApp-release.apk
     printf 'stale' > app/build/outputs/apk/release/Other-release.apk
     ;;
 esac
@@ -115,9 +115,9 @@ run_prepare() {
     fi
     PATH="${fixture}/bin:${PATH}" \
       GITHUB_REPOSITORY=owner/repository \
-           GPG_FINGERPRINT="${TEST_FINGERPRINT}" \
+      GPG_FINGERPRINT="${TEST_FINGERPRINT}" \
       GPG_PASSPHRASE= \
-      bash .github/scripts/prepare-release.sh "${version}"
+      bash .github/release-tooling/prepare-release.sh "${version}"
   )
 }
 
@@ -153,8 +153,8 @@ test_prepare_is_atomic_when_signing_fails() {
 
   cmp -s "${before_manifest}" "${fixture}/app-release.json" ||
     fail "manifest changed even though signing failed"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk.asc"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/TemplateApp-1.0.0.apk"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/TemplateApp-1.0.0.apk.asc"
   grep -q '^version = 0.1.0$' "${fixture}/app/gradle.properties" ||
     fail "version file was not restored after signing failed"
 }
@@ -171,8 +171,8 @@ test_prepare_is_atomic_when_manifest_is_malformed() {
 
   [[ "$(cat "${fixture}/app-release.json")" == "${before_manifest}" ]] ||
     fail "malformed manifest was replaced"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk.asc"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/TemplateApp-1.0.0.apk"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/TemplateApp-1.0.0.apk.asc"
   grep -q '^version = 0.1.0$' "${fixture}/app/gradle.properties" ||
     fail "version file was not restored after manifest validation failed"
 }
@@ -182,25 +182,25 @@ test_prepare_publishes_only_after_signing() {
   fixture="$(create_fixture successful-prepare one)"
   run_prepare "${fixture}" >"${fixture}/stdout"
 
-  assert_file_present "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk"
-  assert_file_present "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk.asc"
+  assert_file_present "${fixture}/app/build/outputs/apk/release/TemplateApp-1.0.0.apk"
+  assert_file_present "${fixture}/app/build/outputs/apk/release/TemplateApp-1.0.0.apk.asc"
   grep -q '"version": "1.0.0"' "${fixture}/app-release.json" ||
     fail "successful prepare did not write the release version"
 }
 
-test_prepare_generates_description_from_release_version() {
+test_prepare_generates_description_from_project_name() {
   local stable_fixture development_fixture
   stable_fixture="$(create_fixture stable-description one)"
   run_prepare "${stable_fixture}" 1.0.0 >"${stable_fixture}/stdout"
-  grep -q '"description": "Auto Click 1.0.0 stable release."' \
+  grep -q '"description": "TemplateApp 1.0.0 stable release."' \
     "${stable_fixture}/app-release.json" ||
-    fail "stable release description did not use the release version"
+    fail "stable release description did not use the project name"
 
   development_fixture="$(create_fixture development-description one)"
   run_prepare "${development_fixture}" 1.0.0-dev.2 >"${development_fixture}/stdout"
-  grep -q '"description": "Auto Click 1.0.0-dev.2 development release."' \
+  grep -q '"description": "TemplateApp 1.0.0-dev.2 development release."' \
     "${development_fixture}/app-release.json" ||
-    fail "development release description did not use the release version"
+    fail "development release description did not use the project name"
 }
 
 test_prepare_includes_signature_fingerprint() {
@@ -237,7 +237,7 @@ EOF
       GITHUB_REF_NAME=dev \
       APK_ATTEMPTS=1 \
       RETRY_DELAY=0 \
-      bash .github/scripts/publish-release-json.sh 1.0.0
+      bash .github/release-tooling/publish-release-json.sh 1.0.0
   ) >"${fixture}/stdout" 2>"${fixture}/stderr" || true
 
   assert_file_absent "${marker}"
@@ -248,7 +248,7 @@ test_rejects_multiple_release_apks
 test_prepare_is_atomic_when_signing_fails
 test_prepare_is_atomic_when_manifest_is_malformed
 test_prepare_publishes_only_after_signing
-test_prepare_generates_description_from_release_version
+test_prepare_generates_description_from_project_name
 test_prepare_includes_signature_fingerprint
 test_publish_uses_fixed_node_program
 test_publish_handles_hostile_json_values

@@ -1,6 +1,9 @@
-# Releasing Auto Click
+# Releasing an Android app
 
-Auto Click uses the repository template's semantic-release pipeline.
+The app uses the repository template's generic `release-tooling` semantic-release
+pipeline. The APK name and release description are derived from
+`rootProject.name`, so cloned projects keep their own identity without changing
+the shared tooling.
 The `dev` branch publishes prereleases, while releases from `main` publish
 stable versions:
 
@@ -76,18 +79,18 @@ root. It generates the keystore without prompts, creates a single-line
 ```bash
 source .bin/env.sh
 export KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
-export KEYSTORE_ENTRY_ALIAS="autoclick-release"
+export KEYSTORE_ENTRY_ALIAS="android-release"
 export KEYSTORE_ENTRY_PASSWORD="${KEYSTORE_PASSWORD}"
 
 ./scripts/generate-keystore.sh
-base64 -w 0 app/keystore.jks > /tmp/autoclick-keystore.b64
+base64 -w 0 app/keystore.jks > /tmp/release-tooling-keystore.b64
 
-gh secret set KEYSTORE_B64 < /tmp/autoclick-keystore.b64
+gh secret set KEYSTORE_B64 < /tmp/release-tooling-keystore.b64
 gh secret set KEYSTORE_PASSWORD --body "${KEYSTORE_PASSWORD}"
 gh secret set KEYSTORE_ENTRY_ALIAS --body "${KEYSTORE_ENTRY_ALIAS}"
 gh secret set KEYSTORE_ENTRY_PASSWORD --body "${KEYSTORE_ENTRY_PASSWORD}"
 
-rm -f /tmp/autoclick-keystore.b64
+rm -f /tmp/release-tooling-keystore.b64
 unset KEYSTORE_PASSWORD KEYSTORE_ENTRY_ALIAS KEYSTORE_ENTRY_PASSWORD
 ```
 
@@ -110,24 +113,24 @@ printf '%s' "${GPG_PASSPHRASE}" > "${GPG_PASS_FILE}"
 gpg --batch --pinentry-mode loopback \
   --passphrase-file "${GPG_PASS_FILE}" \
   --quick-generate-key \
-  "Auto Click Release <release@autoclick.invalid>" rsa4096 sign 2y
+  "Android Release <release@android.invalid>" rsa4096 sign 2y
 
 export GPG_FINGERPRINT="$(
   gpg --batch --with-colons \
-    --list-secret-keys 'release@autoclick.invalid' |
+    --list-secret-keys 'release@android.invalid' |
     awk -F: '$1 == "fpr" { print $10; exit }'
 )"
 
 gpg --batch --pinentry-mode loopback \
   --passphrase-file "${GPG_PASS_FILE}" \
   --armor --export-secret-keys "${GPG_FINGERPRINT}" |
-  base64 -w 0 > /tmp/autoclick-release-private.asc.b64
+  base64 -w 0 > /tmp/release-tooling-private.asc.b64
 
-gh secret set GPG_PRIVATE_KEY_B64 < /tmp/autoclick-release-private.asc.b64
+gh secret set GPG_PRIVATE_KEY_B64 < /tmp/release-tooling-private.asc.b64
 gh secret set GPG_PASSPHRASE --body "${GPG_PASSPHRASE}"
 gh secret set GPG_FINGERPRINT --body "${GPG_FINGERPRINT}"
 
-rm -f "${GPG_PASS_FILE}" /tmp/autoclick-release-private.asc.b64
+rm -f "${GPG_PASS_FILE}" /tmp/release-tooling-private.asc.b64
 unset GPG_PASS_FILE GPG_PASSPHRASE GPG_FINGERPRINT
 ```
 
@@ -156,8 +159,8 @@ template:
 ```bash
 source .bin/env.sh
 ./gradlew :app:assembleRelease
-stat -c '%s bytes' app/build/outputs/apk/release/AutoClick-release.apk
-unzip -lv app/build/outputs/apk/release/AutoClick-release.apk \
+stat -c '%s bytes' app/build/outputs/apk/release/<ProjectName>-release.apk
+unzip -lv app/build/outputs/apk/release/<ProjectName>-release.apk \
   | grep -E 'lib/.+\\.so|classes\\.dex|resources\\.arsc'
 ```
 
@@ -178,8 +181,8 @@ Semantic-release:
 
 1. Determines the next version from commits since the last release.
 2. Updates `app/gradle.properties` and `CHANGELOG.md`.
-3. Runs `.github/scripts/prepare-release.sh`.
-4. Builds and signs `AutoClick-<version>.apk`.
+3. Runs `.github/release-tooling/prepare-release.sh`.
+4. Builds and signs `<ProjectName>-<version>.apk`.
 5. Creates the matching Git tag and GitHub release.
 6. Publishes `app-release.json` with the release URLs.
 
@@ -189,7 +192,7 @@ semantic-release starts. This keeps unresolved merge-conflict markers or
 incomplete metadata from reaching the release build.
 
 Release preparation fails closed unless the build output contains exactly one
-universal `AutoClick-release.apk`. The APK, detached signature, and release
+universal `<ProjectName>-release.apk`. The APK, detached signature, and release
 manifest are staged in temporary files; the final paths are replaced only after
 the digest, size, signature, and metadata checks succeed. A failed preparation
 restores the previous `app/gradle.properties` version and leaves the previous
@@ -207,8 +210,8 @@ The app update metadata is stored in `/app-release.json`:
 {
   "created_at": "2026-08-12T00:00:00Z",
   "description": "Release notes in Markdown.",
-  "download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/AutoClick-1.0.3.apk",
-  "signature_download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/AutoClick-1.0.3.apk.asc",
+  "download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/<ProjectName>-1.0.3.apk",
+  "signature_download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/<ProjectName>-1.0.3.apk.asc",
   "signature_key_fingerprint": "0123456789ABCDEF0123456789ABCDEF01234567",
   "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "size_bytes": 1351621,
@@ -248,9 +251,9 @@ node -e "JSON.parse(require('fs').readFileSync('app-release.json', 'utf8')); con
 node -e 'const m=require("./app-release.json"); if (!m.version || !m.download_url || !/^[0-9a-f]{64}$/.test(m.sha256)) process.exit(1); console.log("release metadata valid")'
 node -e 'const m=require("./app-release.json"); if (m.signature_download_url && !/^[A-Fa-f0-9]{40}$/.test(m.signature_key_fingerprint || "")) process.exit(1); console.log("release signature metadata valid")'
 node -e "JSON.parse(require('fs').readFileSync('.releaserc', 'utf8')); console.log('semantic-release config valid')"
-bash -n scripts/setup.sh .github/scripts/*.sh
-bash .github/scripts/test-release-workflow.sh
-bash .github/scripts/test-release-artifacts.sh
+bash -n scripts/setup.sh .github/release-tooling/*.sh
+bash .github/release-tooling/test-release-workflow.sh
+bash .github/release-tooling/test-release-artifacts.sh
 ```
 
 To validate release planning without publishing or changing the repository:
@@ -268,9 +271,9 @@ For a real signed preparation test, configure the release secrets in the
 environment, source `.bin/env.sh`, and run:
 
 ```bash
-bash .github/scripts/prepare-release.sh 0.1.1
-test -s app/build/outputs/apk/release/AutoClick-0.1.1.apk
-test -s app/build/outputs/apk/release/AutoClick-0.1.1.apk.asc
+bash .github/release-tooling/prepare-release.sh 0.1.1
+test -s app/build/outputs/apk/release/<ProjectName>-0.1.1.apk
+test -s app/build/outputs/apk/release/<ProjectName>-0.1.1.apk.asc
 ```
 
 If this is only a throwaway test, restore generated metadata afterward:

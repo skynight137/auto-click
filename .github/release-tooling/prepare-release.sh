@@ -145,7 +145,7 @@ elif ! gpg --batch --no-tty --pinentry-mode loopback \
 fi
 
 MANIFEST_TEMP="$(mktemp "${RELEASE_JSON}.XXXXXX")"
-node - "${RELEASE_JSON}" "${MANIFEST_TEMP}" "${VERSION}" "${REPOSITORY}" "${APK_NAME}" "${APK_SHA256}" "${APK_SIZE_BYTES}" "${GPG_FINGERPRINT}" <<'NODE'
+node - "${RELEASE_JSON}" "${MANIFEST_TEMP}" "${VERSION}" "${REPOSITORY}" "${APK_NAME}" "${APK_SHA256}" "${APK_SIZE_BYTES}" "${GPG_FINGERPRINT}" "${ROOT_PROJECT_NAME}" <<'NODE'
 const fs = require("fs");
 
 const [
@@ -157,6 +157,7 @@ const [
   sha256,
   sizeBytes,
   signatureKeyFingerprint,
+  projectName,
 ] =
   process.argv.slice(2);
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -173,7 +174,7 @@ if (!/^[A-Fa-f0-9]{40}$/.test(signatureKeyFingerprint)) {
 manifest.created_at = new Date().toISOString();
 manifest.version = version;
 const isDevelopment = version.includes("-");
-manifest.description = `Auto Click ${version} ${
+manifest.description = `${projectName} ${version} ${
   isDevelopment ? "development" : "stable"
 } release.`;
 manifest.download_url = `${releaseBase}/${apkName}`;

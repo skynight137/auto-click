@@ -84,7 +84,7 @@ AutoClick/
   [[app/src/main/java/com/autoclick/app/PersonalizationScreen.kt]]
 - **Accessibility configuration:** [[app/src/main/res/xml/accessibility_service_config.xml]]
 - **Release automation:** [[.releaserc]], [[.github/workflows/release.yml]],
-  and [[.github/scripts/prepare-release.sh]]
+  and [[.github/release-tooling/prepare-release.sh]]
 
 ## Architecture decisions
 

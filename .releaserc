@@ -30,8 +30,8 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "chmod +x .github/scripts/prepare-release.sh && .github/scripts/prepare-release.sh ${nextRelease.version}",
-        "successCmd": "chmod +x .github/scripts/publish-release-json.sh && .github/scripts/publish-release-json.sh ${nextRelease.version}"
+        "prepareCmd": "chmod +x .github/release-tooling/prepare-release.sh && .github/release-tooling/prepare-release.sh ${nextRelease.version}",
+        "successCmd": "chmod +x .github/release-tooling/publish-release-json.sh && .github/release-tooling/publish-release-json.sh ${nextRelease.version}"
       }
     ],
     [
@@ -49,7 +49,7 @@
       {
         "assets": [
           {
-            "path": "app/build/outputs/apk/release/AutoClick-*.apk*"
+            "path": "app/build/outputs/apk/release/*.apk*"
           }
         ],
         "successComment": false

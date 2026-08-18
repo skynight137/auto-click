@@ -59,7 +59,7 @@ grep -Fq 'test -s app/keystore.jks' <<<"${setup_block}" ||
 manifest_validation_line="$(grep -n -- "- name: Validate release manifest" "${WORKFLOW}" | cut -d: -f1 || true)"
 release_action_line="$(grep -n -- "cycjimmy/semantic-release-action@" "${WORKFLOW}" | cut -d: -f1 || true)"
 [[ -n "${manifest_validation_line}" && -n "${release_action_line}" ]] ||
-  fail "release workflow must validate app-release.json before semantic-release"
+  fail "release workflow must validate the release manifest before semantic-release"
 [[ "${manifest_validation_line}" -lt "${release_action_line}" ]] ||
   fail "release manifest validation must run before semantic-release"
 
@@ -73,5 +73,16 @@ manifest_validation_block="$(
 grep -Fq "JSON.parse(require('fs').readFileSync('app-release.json', 'utf8'))" \
   <<<"${manifest_validation_block}" ||
   fail "release workflow does not parse app-release.json before semantic-release"
+
+grep -Fq '.github/release-tooling/test-release-artifacts.sh' "${WORKFLOW}" ||
+  fail "release workflow does not use the global release-tooling test namespace"
+grep -Fq '.github/release-tooling/prepare-release.sh' "${ROOT_DIR}/.releaserc" ||
+  fail "semantic-release config does not use the global release-tooling namespace"
+
+if rg -n --glob '!test-release-workflow.sh' --glob '!test-release-artifacts.sh' \
+  'Auto ?Click|AutoClick|copy-note' "${ROOT_DIR}/.github/release-tooling" \
+  "${ROOT_DIR}/.github/workflows/release.yml" "${ROOT_DIR}/.releaserc"; then
+  fail "global release tooling still contains clone-specific identity"
+fi
 
 echo "Release workflow preflight tests passed"
