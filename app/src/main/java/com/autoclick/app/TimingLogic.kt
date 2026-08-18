@@ -11,7 +11,7 @@ package com.autoclick.app
 // drift apart.
 //
 // See docs/superpowers/plans/2026-07-31-test-coverage-for-preset-and-timing-logic.md
-// and app/src/test/java/dev/skynight/autoclick/TimingLogicTest.kt.
+// and app/src/test/java/com/autoclick/app/TimingLogicTest.kt.
 
 /**
  * True once a "timed" session's active (pause-aware) elapsed time has reached its configured

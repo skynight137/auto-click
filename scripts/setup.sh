@@ -93,7 +93,7 @@ install_skill_repo() {
 
   step "Installing skills from $repository"
   mkdir -p "$stage"
-  printf '{"name":"copy-note-skill-stage","private":true}\n' > "$stage/package.json"
+  printf '{"name":"auto-click-skill-stage","private":true}\n' > "$stage/package.json"
   (
     cd "$stage"
     npx -y skills add "$repository" --agent codex --skill '*' --yes --copy
@@ -129,7 +129,7 @@ install_skills() {
   need_cmd rsync
   need_cmd rg
   mkdir -p "$SKILL_ROOT"
-  SKILL_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/copy-note-skills.XXXXXX")"
+  SKILL_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/auto-click-skills.XXXXXX")"
   trap 'rm -rf -- "${SKILL_STAGE:-}"' EXIT
 
   [[ "$SETUP_MAX_PARALLEL" =~ ^[1-9][0-9]*$ ]] \

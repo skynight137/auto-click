@@ -1,12 +1,10 @@
-# Copy Note documentation
+# Auto Click documentation
 
-Use these documents when developing, releasing, or contributing to Copy Note:
+Use these documents when developing, releasing, or contributing to Auto Click:
 
 - [Release configuration](releasing.md) — semantic-release, signing, and
   release manifest verification
-- [Update flow](updater-comparison.md) — manual GitHub Releases downloads and
-  Android installation
-- [App troubleshooting](../README.md#troubleshooting-local-storage) — local
-  storage recovery and the credential-free **Export app log** action
+- [App behavior and troubleshooting](../README.md) — permissions, local preset
+  storage, and manual GitHub Releases installation
 - [Contribution guidelines](../CONTRIBUTING.md) — branch and pull request
   expectations

@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KEYSTORE_PATH="${KEYSTORE_PATH:-$ROOT_DIR/app/keystore.jks}"
-KEYSTORE_DNAME="${KEYSTORE_DNAME:-CN=Copy Note, OU=Development, O=Copy Note, L=Unknown, ST=Unknown, C=US}"
+KEYSTORE_DNAME="${KEYSTORE_DNAME:-CN=Auto Click, OU=Development, O=Auto Click, L=Unknown, ST=Unknown, C=US}"
 
 fail() {
     echo "ERROR: $*" >&2

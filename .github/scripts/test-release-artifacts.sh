@@ -34,7 +34,7 @@ create_fixture() {
   cp "${PUBLISH_SCRIPT}" "${fixture}/.github/scripts/publish-release-json.sh"
 
   cat >"${fixture}/settings.gradle.kts" <<'EOF'
-rootProject.name = "CopyNote"
+rootProject.name = "AutoClick"
 EOF
   cat >"${fixture}/gradle.properties" <<'EOF'
 release.repository=owner/repository
@@ -46,8 +46,8 @@ EOF
 {
   "created_at": "2026-01-01T00:00:00.000Z",
   "description": "previous release",
-  "download_url": "https://github.com/owner/repository/releases/download/v0.1.0/CopyNote-0.1.0.apk",
-  "signature_download_url": "https://github.com/owner/repository/releases/download/v0.1.0/CopyNote-0.1.0.apk.asc",
+  "download_url": "https://github.com/owner/repository/releases/download/v0.1.0/AutoClick-0.1.0.apk",
+  "signature_download_url": "https://github.com/owner/repository/releases/download/v0.1.0/AutoClick-0.1.0.apk.asc",
   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "size_bytes": 10,
   "version": "0.1.0"
@@ -64,10 +64,10 @@ case "${gradle_mode}" in
   zero)
     ;;
   one)
-    printf 'apk' > app/build/outputs/apk/release/CopyNote-release.apk
+    printf 'apk' > app/build/outputs/apk/release/AutoClick-release.apk
     ;;
   multiple)
-    printf 'apk' > app/build/outputs/apk/release/CopyNote-release.apk
+    printf 'apk' > app/build/outputs/apk/release/AutoClick-release.apk
     printf 'stale' > app/build/outputs/apk/release/Other-release.apk
     ;;
 esac
@@ -153,8 +153,8 @@ test_prepare_is_atomic_when_signing_fails() {
 
   cmp -s "${before_manifest}" "${fixture}/app-release.json" ||
     fail "manifest changed even though signing failed"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/CopyNote-1.0.0.apk"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/CopyNote-1.0.0.apk.asc"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk.asc"
   grep -q '^version = 0.1.0$' "${fixture}/app/gradle.properties" ||
     fail "version file was not restored after signing failed"
 }
@@ -171,8 +171,8 @@ test_prepare_is_atomic_when_manifest_is_malformed() {
 
   [[ "$(cat "${fixture}/app-release.json")" == "${before_manifest}" ]] ||
     fail "malformed manifest was replaced"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/CopyNote-1.0.0.apk"
-  assert_file_absent "${fixture}/app/build/outputs/apk/release/CopyNote-1.0.0.apk.asc"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk"
+  assert_file_absent "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk.asc"
   grep -q '^version = 0.1.0$' "${fixture}/app/gradle.properties" ||
     fail "version file was not restored after manifest validation failed"
 }
@@ -182,8 +182,8 @@ test_prepare_publishes_only_after_signing() {
   fixture="$(create_fixture successful-prepare one)"
   run_prepare "${fixture}" >"${fixture}/stdout"
 
-  assert_file_present "${fixture}/app/build/outputs/apk/release/CopyNote-1.0.0.apk"
-  assert_file_present "${fixture}/app/build/outputs/apk/release/CopyNote-1.0.0.apk.asc"
+  assert_file_present "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk"
+  assert_file_present "${fixture}/app/build/outputs/apk/release/AutoClick-1.0.0.apk.asc"
   grep -q '"version": "1.0.0"' "${fixture}/app-release.json" ||
     fail "successful prepare did not write the release version"
 }
@@ -192,13 +192,13 @@ test_prepare_generates_description_from_release_version() {
   local stable_fixture development_fixture
   stable_fixture="$(create_fixture stable-description one)"
   run_prepare "${stable_fixture}" 1.0.0 >"${stable_fixture}/stdout"
-  grep -q '"description": "Copy Note 1.0.0 stable release."' \
+  grep -q '"description": "Auto Click 1.0.0 stable release."' \
     "${stable_fixture}/app-release.json" ||
     fail "stable release description did not use the release version"
 
   development_fixture="$(create_fixture development-description one)"
   run_prepare "${development_fixture}" 1.0.0-dev.2 >"${development_fixture}/stdout"
-  grep -q '"description": "Copy Note 1.0.0-dev.2 development release."' \
+  grep -q '"description": "Auto Click 1.0.0-dev.2 development release."' \
     "${development_fixture}/app-release.json" ||
     fail "development release description did not use the release version"
 }

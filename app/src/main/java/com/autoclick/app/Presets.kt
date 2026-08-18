@@ -59,7 +59,7 @@ data class ClickPreset(
  * it's directly unit-testable on the JVM without a SharedPreferences-backed `Context` — every
  * caller in PresetStore just loads the current list, applies one of these, and persists the result
  * inside the SAME `synchronized(lock)` critical section as before, so behavior is unchanged. See
- * app/src/test/java/dev/skynight/autoclick/PresetStoreTest.kt.
+ * app/src/test/java/com/autoclick/app/PresetStoreTest.kt.
  */
 
 /**

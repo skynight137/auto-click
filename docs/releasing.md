@@ -1,12 +1,12 @@
-# Releasing Copy Note
+# Releasing Auto Click
 
-Copy Note uses the current repository template's semantic-release pipeline.
+Auto Click uses the repository template's semantic-release pipeline.
 The `dev` branch publishes prereleases, while releases from `main` publish
 stable versions:
 
 ```text
-dev  ──> v1.1.6-dev.1
-main ──> v1.1.6
+dev  ──> prerelease
+main ──> stable release
 ```
 
 ## Release inputs
@@ -44,8 +44,7 @@ job before any release build or signing step begins.
 The app uses a deliberately simple update flow: **Open release page** opens
 GitHub Releases, where the user chooses an APK and follows Android's installer
 prompts. Release automation still publishes the APK, detached signature, and
-metadata for release tooling and distribution records. The current app flow is
-documented in [Update flow](updater-comparison.md).
+metadata for release tooling and distribution records.
 
 ## Configure release secrets
 
@@ -77,18 +76,18 @@ root. It generates the keystore without prompts, creates a single-line
 ```bash
 source .bin/env.sh
 export KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
-export KEYSTORE_ENTRY_ALIAS="copynote-release"
+export KEYSTORE_ENTRY_ALIAS="autoclick-release"
 export KEYSTORE_ENTRY_PASSWORD="${KEYSTORE_PASSWORD}"
 
 ./scripts/generate-keystore.sh
-base64 -w 0 app/keystore.jks > /tmp/copynote-keystore.b64
+base64 -w 0 app/keystore.jks > /tmp/autoclick-keystore.b64
 
-gh secret set KEYSTORE_B64 < /tmp/copynote-keystore.b64
+gh secret set KEYSTORE_B64 < /tmp/autoclick-keystore.b64
 gh secret set KEYSTORE_PASSWORD --body "${KEYSTORE_PASSWORD}"
 gh secret set KEYSTORE_ENTRY_ALIAS --body "${KEYSTORE_ENTRY_ALIAS}"
 gh secret set KEYSTORE_ENTRY_PASSWORD --body "${KEYSTORE_ENTRY_PASSWORD}"
 
-rm -f /tmp/copynote-keystore.b64
+rm -f /tmp/autoclick-keystore.b64
 unset KEYSTORE_PASSWORD KEYSTORE_ENTRY_ALIAS KEYSTORE_ENTRY_PASSWORD
 ```
 
@@ -111,24 +110,24 @@ printf '%s' "${GPG_PASSPHRASE}" > "${GPG_PASS_FILE}"
 gpg --batch --pinentry-mode loopback \
   --passphrase-file "${GPG_PASS_FILE}" \
   --quick-generate-key \
-  "Copy Note Release <release@copynote.invalid>" rsa4096 sign 2y
+  "Auto Click Release <release@autoclick.invalid>" rsa4096 sign 2y
 
 export GPG_FINGERPRINT="$(
   gpg --batch --with-colons \
-    --list-secret-keys 'release@copynote.invalid' |
+    --list-secret-keys 'release@autoclick.invalid' |
     awk -F: '$1 == "fpr" { print $10; exit }'
 )"
 
 gpg --batch --pinentry-mode loopback \
   --passphrase-file "${GPG_PASS_FILE}" \
   --armor --export-secret-keys "${GPG_FINGERPRINT}" |
-  base64 -w 0 > /tmp/copynote-release-private.asc.b64
+  base64 -w 0 > /tmp/autoclick-release-private.asc.b64
 
-gh secret set GPG_PRIVATE_KEY_B64 < /tmp/copynote-release-private.asc.b64
+gh secret set GPG_PRIVATE_KEY_B64 < /tmp/autoclick-release-private.asc.b64
 gh secret set GPG_PASSPHRASE --body "${GPG_PASSPHRASE}"
 gh secret set GPG_FINGERPRINT --body "${GPG_FINGERPRINT}"
 
-rm -f "${GPG_PASS_FILE}" /tmp/copynote-release-private.asc.b64
+rm -f "${GPG_PASS_FILE}" /tmp/autoclick-release-private.asc.b64
 unset GPG_PASS_FILE GPG_PASSPHRASE GPG_FINGERPRINT
 ```
 
@@ -147,60 +146,23 @@ After uploading, verify only that the secret names exist in GitHub Actions
 settings. Never echo or paste their values into issues, logs, chat, or
 committed files.
 
-## APK size and reduction options
+## APK size and inspection
 
-A local `assembleRelease` build measured **14.8 MB** for the universal
-`CopyNote-release.apk`. The release build already enables both R8 minification
-and resource shrinking in `app/build.gradle.kts`.
-
-The dominant contributors are the native SQLCipher libraries, which are stored
-once for each supported ABI:
-
-| ABI | SQLCipher native library |
-| --- | ---: |
-| `arm64-v8a` | 3.63 MB |
-| `armeabi-v7a` | 2.24 MB |
-| `x86` | 3.51 MB |
-| `x86_64` | 4.03 MB |
-| **Total** | **13.40 MB** |
-
-The compressed `classes.dex` is about 1.15 MB. The native libraries cannot be
-meaningfully reduced by R8 because they are compiled binaries required for the
-encrypted SQLite database.
-
-Choose the distribution strategy based on where the APK is delivered:
-
-1. **Google Play: publish an Android App Bundle (`.aab`)**. Play automatically
-   generates ABI-specific APKs, so each device downloads only its native
-   library. This is the recommended option for reducing end-user download
-   size.
-2. **Direct GitHub/APK distribution: publish ABI-specific APKs**. Build
-   separate `arm64-v8a`, `armeabi-v7a`, and emulator APKs, then provide a
-   matching manifest and SHA-256 for each ABI. The current updater publishes
-   one universal APK URL, so ABI-specific delivery requires an updater/manifest
-   design change.
-3. **Universal APK compatibility: keep the current build**. This supports
-   physical ARM devices and x86 emulators from one download, but necessarily
-   includes all four SQLCipher binaries.
-
-The app uses `net.zetetic:sqlcipher-android`, whose native libraries are built
-with 16 KB ELF alignment for Android 15 and newer 16 KB page-size devices.
-Keep the SQLCipher dependency on a release that preserves that alignment.
-
-Do not remove SQLCipher or switch to plain SQLite merely to reduce the APK.
-That would change the encrypted-storage security model. Likewise, do not
-remove 32-bit ARM or x86 support without explicitly accepting the affected
-device and emulator compatibility loss.
-
-To inspect a release artifact locally:
+The release build enables R8 minification and resource shrinking in
+`app/build.gradle.kts`. Measure the current artifact after each dependency or
+resource change instead of carrying forward a size claim from the source
+template:
 
 ```bash
 source .bin/env.sh
 ./gradlew :app:assembleRelease
-stat -c '%s bytes' app/build/outputs/apk/release/CopyNote-release.apk
-unzip -lv app/build/outputs/apk/release/CopyNote-release.apk \
+stat -c '%s bytes' app/build/outputs/apk/release/AutoClick-release.apk
+unzip -lv app/build/outputs/apk/release/AutoClick-release.apk \
   | grep -E 'lib/.+\\.so|classes\\.dex|resources\\.arsc'
 ```
+
+Do not remove the accessibility-service or overlay dependencies merely to
+reduce the APK. Those components provide the app's core automation behavior.
 
 ## Release process
 
@@ -217,7 +179,7 @@ Semantic-release:
 1. Determines the next version from commits since the last release.
 2. Updates `app/gradle.properties` and `CHANGELOG.md`.
 3. Runs `.github/scripts/prepare-release.sh`.
-4. Builds and signs `CopyNote-<version>.apk`.
+4. Builds and signs `AutoClick-<version>.apk`.
 5. Creates the matching Git tag and GitHub release.
 6. Publishes `app-release.json` with the release URLs.
 
@@ -227,7 +189,7 @@ semantic-release starts. This keeps unresolved merge-conflict markers or
 incomplete metadata from reaching the release build.
 
 Release preparation fails closed unless the build output contains exactly one
-universal `CopyNote-release.apk`. The APK, detached signature, and release
+universal `AutoClick-release.apk`. The APK, detached signature, and release
 manifest are staged in temporary files; the final paths are replaced only after
 the digest, size, signature, and metadata checks succeed. A failed preparation
 restores the previous `app/gradle.properties` version and leaves the previous
@@ -245,8 +207,8 @@ The app update metadata is stored in `/app-release.json`:
 {
   "created_at": "2026-08-12T00:00:00Z",
   "description": "Release notes in Markdown.",
-  "download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/CopyNote-1.0.3.apk",
-  "signature_download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/CopyNote-1.0.3.apk.asc",
+  "download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/AutoClick-1.0.3.apk",
+  "signature_download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/AutoClick-1.0.3.apk.asc",
   "signature_key_fingerprint": "0123456789ABCDEF0123456789ABCDEF01234567",
   "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "size_bytes": 1351621,
@@ -307,8 +269,8 @@ environment, source `.bin/env.sh`, and run:
 
 ```bash
 bash .github/scripts/prepare-release.sh 0.1.1
-test -s app/build/outputs/apk/release/CopyNote-0.1.1.apk
-test -s app/build/outputs/apk/release/CopyNote-0.1.1.apk.asc
+test -s app/build/outputs/apk/release/AutoClick-0.1.1.apk
+test -s app/build/outputs/apk/release/AutoClick-0.1.1.apk.asc
 ```
 
 If this is only a throwaway test, restore generated metadata afterward:

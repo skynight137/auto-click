@@ -62,8 +62,8 @@ fi
 
 configured_properties="$(mktemp)"
 trap 'rm -f "${configured_properties}"' EXIT
-printf 'release.repository = skynight137/copy-note\n' >"${configured_properties}"
-[[ "$(github_repository_from_gradle_properties "${configured_properties}")" == "skynight137/copy-note" ]]
+printf 'release.repository = skynight137/auto-click\n' >"${configured_properties}"
+[[ "$(github_repository_from_gradle_properties "${configured_properties}")" == "skynight137/auto-click" ]]
 printf 'release.repository = malformed\n' >"${configured_properties}"
 if github_repository_from_gradle_properties "${configured_properties}" >/dev/null; then
   echo "Expected malformed release.repository values to be rejected" >&2
