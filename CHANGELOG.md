@@ -1,3 +1,9 @@
+## [1.0.0-dev.4](https://github.com/skynight137/auto-click/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-08-18)
+
+### Bug Fixes
+
+* maany issues - phase 3 ([c8e3f80](https://github.com/skynight137/auto-click/commit/c8e3f8066c20e4fc0ec1cd1b988b3b1b0f1f18e4))
+
 ## [1.0.0-dev.3](https://github.com/skynight137/auto-click/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-08-18)
 
 ### Bug Fixes
