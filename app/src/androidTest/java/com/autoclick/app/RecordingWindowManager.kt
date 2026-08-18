@@ -1,12 +1,10 @@
 package com.autoclick.app
 
 import android.content.Context
-import android.graphics.Rect
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.WindowMetrics
 
 class RecordingWindowManager(private val context: Context) : WindowManager {
     var failOnAddCall: Int = -1
@@ -15,8 +13,7 @@ class RecordingWindowManager(private val context: Context) : WindowManager {
     val updatedViews: MutableList<View> = mutableListOf()
     val removedViews: MutableList<View> = mutableListOf()
 
-    private val neutralDisplay: Display =
-        Display(context.resources.displayMetrics.densityDpi, 0, 0, 0, 0)
+    private val neutralDisplay: Display? = context.display
 
     override fun addView(view: View, params: ViewGroup.LayoutParams) {
         addCallCount++
@@ -40,17 +37,5 @@ class RecordingWindowManager(private val context: Context) : WindowManager {
         addedViews.remove(view)
     }
 
-    override val defaultDisplay: Display
-        get() = neutralDisplay
-
-    override fun getDefaultDisplay(): Display = neutralDisplay
-
-    override fun requestAppKeyboardShortcuts(
-        receiver: WindowManager.KeyboardShortcutsReceiver?,
-        deviceId: Int,
-    ) = Unit
-
-    override fun getCurrentWindowMetrics() = WindowMetrics(Rect())
-
-    override fun getMaximumWindowMetrics() = WindowMetrics(Rect())
+    override fun getDefaultDisplay(): Display = neutralDisplay!!
 }
