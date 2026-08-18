@@ -80,6 +80,8 @@ grep -Fq '.github/release-tooling/validate-release-manifest.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global manifest validator"
 grep -Fq '.github/release-tooling/test-release-manifest.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global manifest tests"
+grep -Fq '.github/release-tooling/test-release-config.sh' "${WORKFLOW}" ||
+  fail "release workflow does not use the global release configuration tests"
 grep -Fq '.github/release-tooling/test-release-artifacts.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global release-tooling test namespace"
 grep -Fq '.github/release-tooling/test-release-keystore.sh' "${WORKFLOW}" ||

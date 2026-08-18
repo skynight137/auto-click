@@ -1,8 +1,16 @@
-# Releasing an Android app
+# Releasing an Android app with release-tooling
 
-The repository uses the generic `release-tooling` semantic-release pipeline. The
-APK name and release description are derived from `rootProject.name`, so cloned
-projects keep their own identity without changing the shared tooling.
+The repository uses the generic `release-tooling` semantic-release pipeline.
+The complete reusable namespace is `.github/release-tooling/`; it is intended
+to be copied to other Android clone projects without renaming scripts or
+embedding this application's identity. The APK name, keystore subject, and
+release description are derived from `rootProject.name`, so each clone keeps
+its own identity without changing the shared tooling.
+
+AutoClick remains the owner of its app-specific result: the default published
+manifest is `app-release.json`, its Android package IDs live in the Android
+module, and the app opens its configured GitHub Releases page rather than
+fetching that manifest.
 The `dev` branch publishes prereleases, while releases from `main` publish
 stable versions:
 
@@ -31,6 +39,11 @@ repository template layout:
 - `RELEASE_JSON` — release metadata path; defaults to `app-release.json`
 - `KEYSTORE_DNAME` — optional certificate subject; when omitted, the keystore
   generator derives `CN` and `O` from `rootProject.name`
+
+The shared scripts expose these validated paths through the
+`release_tooling_*` shell namespace. Do not duplicate module, release
+directory, keystore, manifest, or root-project-name parsing in a clone's own
+scripts. Configure the environment values above instead.
 
 For GitHub Actions, set these as optional repository variables with the same
 names. If they are omitted, the workflow uses the defaults.
@@ -252,6 +265,31 @@ publishing metadata to an unintended origin.
 
 The release page URL is derived from `release.repository`, so changing the
 artifact repository requires updating that property as well.
+
+## Reusing the template in another clone
+
+Copy `.github/release-tooling/`, `.github/workflows/release.yml`,
+`.releaserc.cjs`, `package.json`, and `package-lock.json` into the clone. The
+clone must provide:
+
+```kotlin
+// settings.gradle.kts
+rootProject.name = "TemplateApp"
+```
+
+and an Android module with its own `gradle.properties` version file. The
+generic artifact and keystore tests include a `mobile` module fixture and an
+app-specific `release-metadata.json` result, so the shared scripts can be
+exercised without changing their names:
+
+```bash
+bash .github/release-tooling/test-release-artifacts.sh
+bash .github/release-tooling/test-release-keystore.sh
+```
+
+The clone should replace the app-owned Android package ID, repository default,
+and manifest filename only where its application configuration requires it.
+No shared release script should contain the original clone's name.
 
 ## Local verification
 

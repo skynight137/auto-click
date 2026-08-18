@@ -72,12 +72,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-ROOT_PROJECT_NAME="$(sed -n 's/^rootProject\.name = "\(.*\)"/\1/p' settings.gradle.kts | head -1)"
-
-if [ -z "${ROOT_PROJECT_NAME}" ]; then
-  echo "ERROR: Could not determine root project name from settings.gradle.kts" >&2
-  exit 1
-fi
+ROOT_PROJECT_NAME="$(release_tooling_root_project_name)"
 
 APK_NAME="${ROOT_PROJECT_NAME}-${VERSION}.apk"
 APK_DESTINATION="${RELEASE_DIR}/${APK_NAME}"

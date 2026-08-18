@@ -20,11 +20,8 @@ cleanup() {
 trap cleanup EXIT
 
 ROOT_PROJECT_NAME="$(
-  sed -n 's/^rootProject\.name = "\(.*\)"/\1/p' \
-    "${ROOT_DIR}/settings.gradle.kts" 2>/dev/null | head -1
+  release_tooling_root_project_name "${ROOT_DIR}/settings.gradle.kts"
 )"
-[[ -n "${ROOT_PROJECT_NAME}" ]] ||
-  fail "rootProject.name is missing from ${ROOT_DIR}/settings.gradle.kts"
 
 KEYSTORE_DNAME="${KEYSTORE_DNAME:-CN=${ROOT_PROJECT_NAME}, OU=Release, O=${ROOT_PROJECT_NAME}, L=Unknown, ST=Unknown, C=US}"
 
