@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-GENERATOR="${ROOT_DIR}/scripts/generate-keystore.sh"
+GENERATOR="${ROOT_DIR}/.github/release-tooling/generate-keystore.sh"
 TEST_ROOT="$(mktemp -d)"
 trap 'rm -rf "${TEST_ROOT}"' EXIT
 
@@ -13,8 +13,10 @@ fail() {
 }
 
 fixture="${TEST_ROOT}/fixture"
-mkdir -p "${fixture}/app" "${fixture}/bin" "${fixture}/scripts"
-cp "${GENERATOR}" "${fixture}/scripts/generate-keystore.sh"
+mkdir -p "${fixture}/mobile" "${fixture}/bin" "${fixture}/.github/release-tooling"
+cp "${GENERATOR}" "${fixture}/.github/release-tooling/generate-keystore.sh"
+cp "${ROOT_DIR}/.github/release-tooling/release-config.sh" \
+  "${fixture}/.github/release-tooling/release-config.sh"
 
 cat >"${fixture}/settings.gradle.kts" <<'EOF'
 rootProject.name = "TemplateApp"
@@ -43,12 +45,12 @@ chmod +x "${fixture}/bin/keytool"
 (
   cd "${fixture}"
   PATH="${fixture}/bin:${PATH}" \
-    KEYSTORE_PATH="${fixture}/app/keystore.jks" \
+    ANDROID_MODULE=mobile \
     KEYSTORE_PASSWORD=password \
     KEYSTORE_ENTRY_ALIAS=release \
     KEYSTORE_ENTRY_PASSWORD=password \
     KEYTOOL_ARGS_FILE="${fixture}/keytool-args" \
-    bash ./scripts/generate-keystore.sh
+    bash ./.github/release-tooling/generate-keystore.sh
 )
 
 grep -Fq -- "-dname CN=TemplateApp, OU=Release, O=TemplateApp, L=Unknown, ST=Unknown, C=US" \
@@ -59,7 +61,7 @@ if grep -Fq "Auto Click" "${fixture}/keytool-args"; then
   fail "keystore generator still contains clone-specific identity"
 fi
 
-test -s "${fixture}/app/keystore.jks" ||
-  fail "keystore generator did not create the default keystore path"
+test -s "${fixture}/mobile/keystore.jks" ||
+  fail "keystore generator did not create the configured module keystore path"
 
 echo "Release keystore template tests passed"

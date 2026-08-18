@@ -30,40 +30,40 @@ assert_repository_name() {
   fi
 }
 
-authenticated_remote="https://user""%3A""pass@github.com/skynight137/app-note.git"
+authenticated_remote="https://user""%3A""pass@github.com/owner/sample-app.git"
 assert_repository \
   "${authenticated_remote}" \
-  "skynight137/app-note"
+  "owner/sample-app"
 assert_repository \
-  "https://github.com/skynight137/app-note.git" \
-  "skynight137/app-note"
+  "https://github.com/owner/sample-app.git" \
+  "owner/sample-app"
 assert_repository \
-  "git@github.com:skynight137/app-note.git" \
-  "skynight137/app-note"
+  "git@github.com:owner/sample-app.git" \
+  "owner/sample-app"
 assert_repository \
-  "ssh://git@github.com/skynight137/app-note.git" \
-  "skynight137/app-note"
+  "ssh://git@github.com/owner/sample-app.git" \
+  "owner/sample-app"
 
 if github_repository_from_remote "https://example.com/other/project.git" >/dev/null; then
   echo "Expected non-GitHub remotes to be rejected" >&2
   exit 1
 fi
 
-assert_repository_name "skynight137/app-note" "skynight137/app-note"
+assert_repository_name "owner/sample-app" "owner/sample-app"
 if github_repository_from_name "token@gitlab.example:owner/repo" >/dev/null; then
   echo "Expected malformed repository names to be rejected" >&2
   exit 1
 fi
 
 [[ "$(github_repository_for_release "actions-owner/actions-repo" "https://wrong-owner/wrong-repo.git")" == "actions-owner/actions-repo" ]]
-[[ "$(github_repository_for_release "" "${authenticated_remote}")" == "skynight137/app-note" ]]
+[[ "$(github_repository_for_release "" "${authenticated_remote}")" == "owner/sample-app" ]]
 [[ "$(github_repository_for_release "" "https://example.com/other/project.git")" == "OWNER/REPOSITORY" ]]
 [[ "$(github_repository_for_release "token@gitlab.example:owner/repo" "")" == "OWNER/REPOSITORY" ]]
 
 configured_properties="$(mktemp)"
 trap 'rm -f "${configured_properties}"' EXIT
-printf 'release.repository = skynight137/auto-click\n' >"${configured_properties}"
-[[ "$(github_repository_from_gradle_properties "${configured_properties}")" == "skynight137/auto-click" ]]
+printf 'release.repository = owner/sample-app\n' >"${configured_properties}"
+[[ "$(github_repository_from_gradle_properties "${configured_properties}")" == "owner/sample-app" ]]
 printf 'release.repository = malformed\n' >"${configured_properties}"
 if github_repository_from_gradle_properties "${configured_properties}" >/dev/null; then
   echo "Expected malformed release.repository values to be rejected" >&2

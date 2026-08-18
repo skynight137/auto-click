@@ -3,11 +3,16 @@
 set -euo pipefail
 
 VERSION="${1:?Usage: $0 <version>}"
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+  echo "ERROR: release version must be a semantic version" >&2
+  exit 1
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=release-config.sh
 source "${SCRIPT_DIR}/release-config.sh"
 # shellcheck source=github-repository.sh
 source "${SCRIPT_DIR}/github-repository.sh"
+ANDROID_MODULE="$(release_tooling_android_module)"
 RELEASE_JSON="$(release_tooling_release_json)"
 VERSION_FILE="$(release_tooling_version_file)"
 RELEASE_DIR="$(release_tooling_release_dir)"
@@ -16,13 +21,49 @@ APK_TEMP=""
 SIGNATURE_TEMP=""
 MANIFEST_TEMP=""
 VERSION_BACKUP=""
+APK_DESTINATION=""
+SIGNATURE_DESTINATION=""
+SIGNATURE_DESTINATION_BACKUP=""
+MANIFEST_DESTINATION_BACKUP=""
+APK_INSTALLED=0
+SIGNATURE_INSTALLED=0
+MANIFEST_INSTALLED=0
 RELEASE_SUCCEEDED=0
 
+restore_destination() {
+  local destination="$1"
+  local backup="$2"
+  local installed="$3"
+
+  [[ "${installed}" == "1" ]] || return 0
+  if [[ -n "${backup}" ]]; then
+    mv -f "${backup}" "${destination}" || echo "WARNING: could not restore ${destination}" >&2
+  else
+    rm -f "${destination}" || echo "WARNING: could not remove ${destination}" >&2
+  fi
+}
+
 cleanup() {
+  if [[ "${RELEASE_SUCCEEDED}" != "1" ]]; then
+    restore_destination \
+      "${RELEASE_JSON}" \
+      "${MANIFEST_DESTINATION_BACKUP}" \
+      "${MANIFEST_INSTALLED}"
+    restore_destination \
+      "${SIGNATURE_DESTINATION}" \
+      "${SIGNATURE_DESTINATION_BACKUP}" \
+      "${SIGNATURE_INSTALLED}"
+    restore_destination "${APK_DESTINATION}" "" "${APK_INSTALLED}"
+  fi
+
   [[ -z "${GPG_HOME}" ]] || rm -rf "${GPG_HOME}"
   [[ -z "${APK_TEMP}" ]] || rm -f "${APK_TEMP}"
   [[ -z "${SIGNATURE_TEMP}" ]] || rm -f "${SIGNATURE_TEMP}"
   [[ -z "${MANIFEST_TEMP}" ]] || rm -f "${MANIFEST_TEMP}"
+  [[ -z "${SIGNATURE_DESTINATION_BACKUP}" ]] ||
+    rm -f "${SIGNATURE_DESTINATION_BACKUP}"
+  [[ -z "${MANIFEST_DESTINATION_BACKUP}" ]] ||
+    rm -f "${MANIFEST_DESTINATION_BACKUP}"
 
   if [[ "${RELEASE_SUCCEEDED}" != "1" && -n "${VERSION_BACKUP}" && -f "${VERSION_BACKUP}" ]]; then
     cp "${VERSION_BACKUP}" "${VERSION_FILE}"
@@ -68,7 +109,7 @@ sed -i "s/^version\s*=.*/version = ${VERSION}/" "${VERSION_FILE}"
 echo "Updated ${VERSION_FILE} to version ${VERSION}"
 
 ./gradlew --stop || true
-./gradlew assembleRelease --stacktrace
+./gradlew ":${ANDROID_MODULE}:assembleRelease" --stacktrace
 
 mapfile -t APK_CANDIDATES < <(
   find "${RELEASE_DIR}" -maxdepth 1 -type f -name '*-release.apk' -print | sort
@@ -147,6 +188,7 @@ elif ! gpg --batch --no-tty --pinentry-mode loopback \
   exit 1
 fi
 
+mkdir -p "$(dirname "${RELEASE_JSON}")"
 MANIFEST_TEMP="$(mktemp "${RELEASE_JSON}.XXXXXX")"
 node - "${RELEASE_JSON}" "${MANIFEST_TEMP}" "${VERSION}" "${REPOSITORY}" "${APK_NAME}" "${APK_SHA256}" "${APK_SIZE_BYTES}" "${GPG_FINGERPRINT}" "${ROOT_PROJECT_NAME}" <<'NODE'
 const fs = require("fs");
@@ -192,12 +234,25 @@ fs.writeFileSync(outputPath, `${JSON.stringify(manifest, null, 2)}\n`);
 NODE
 RELEASE_JSON="${MANIFEST_TEMP}" bash "${SCRIPT_DIR}/validate-release-manifest.sh" "${VERSION}"
 
+SIGNATURE_DESTINATION="${APK_DESTINATION}.asc"
+if [[ -e "${SIGNATURE_DESTINATION}" ]]; then
+  SIGNATURE_DESTINATION_BACKUP="$(mktemp)"
+  cp -p "${SIGNATURE_DESTINATION}" "${SIGNATURE_DESTINATION_BACKUP}"
+fi
+if [[ -e "${RELEASE_JSON}" ]]; then
+  MANIFEST_DESTINATION_BACKUP="$(mktemp)"
+  cp -p "${RELEASE_JSON}" "${MANIFEST_DESTINATION_BACKUP}"
+fi
+
 mv "${APK_TEMP}" "${APK_DESTINATION}"
 APK_TEMP=""
-mv "${SIGNATURE_TEMP}" "${APK_DESTINATION}.asc"
+APK_INSTALLED=1
+mv "${SIGNATURE_TEMP}" "${SIGNATURE_DESTINATION}"
 SIGNATURE_TEMP=""
+SIGNATURE_INSTALLED=1
 mv "${MANIFEST_TEMP}" "${RELEASE_JSON}"
 MANIFEST_TEMP=""
+MANIFEST_INSTALLED=1
 rm -f "${APK_SOURCE}"
 RELEASE_SUCCEEDED=1
 echo "Updated ${RELEASE_JSON} for ${REPOSITORY} v${VERSION}"

@@ -84,6 +84,8 @@ grep -Fq '.github/release-tooling/test-release-artifacts.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global release-tooling test namespace"
 grep -Fq '.github/release-tooling/test-release-keystore.sh' "${WORKFLOW}" ||
   fail "release workflow does not test the generic keystore template"
+grep -Fq '.github/release-tooling/test-github-repository.sh' "${WORKFLOW}" ||
+  fail "release workflow does not test the shared GitHub repository helper"
 grep -Fq '.github/release-tooling/prepare-release.sh' "${ROOT_DIR}/.releaserc.cjs" ||
   fail "semantic-release config does not use the global release-tooling namespace"
 

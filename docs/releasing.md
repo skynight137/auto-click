@@ -93,7 +93,7 @@ export KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
 export KEYSTORE_ENTRY_ALIAS="android-release"
 export KEYSTORE_ENTRY_PASSWORD="${KEYSTORE_PASSWORD}"
 
-./scripts/generate-keystore.sh
+bash .github/release-tooling/generate-keystore.sh
 base64 -w 0 "${ANDROID_MODULE}/keystore.jks" > /tmp/release-tooling-keystore.b64
 
 gh secret set KEYSTORE_B64 < /tmp/release-tooling-keystore.b64
@@ -271,6 +271,7 @@ else
 fi
 node -e "const config = require('./.releaserc.cjs'); if (!Array.isArray(config.plugins)) process.exit(1); console.log('semantic-release config valid')"
 bash -n scripts/setup.sh .github/release-tooling/*.sh
+bash .github/release-tooling/test-github-repository.sh
 bash .github/release-tooling/test-release-workflow.sh
 bash .github/release-tooling/test-release-artifacts.sh
 ```

@@ -103,6 +103,7 @@ jobs:
       - name: Verify release scripts
         run: |
           bash -n .github/release-tooling/*.sh
+          bash .github/release-tooling/test-github-repository.sh
           bash .github/release-tooling/test-release-workflow.sh
           bash .github/release-tooling/test-release-manifest.sh
           bash .github/release-tooling/test-release-artifacts.sh

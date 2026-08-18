@@ -382,7 +382,7 @@ cat <<SUMMARY
   KEYSTORE_ENTRY_PASSWORD secrets to already be set (see environment
   secrets). The script deletes any existing keystore before creating a new one:
 
-  ./scripts/generate-keystore.sh
+  bash .github/release-tooling/generate-keystore.sh
 
   For CI (.github/workflows/release.yml), also add a GitHub Actions repository
   secret named KEYSTORE_B64 containing \`base64 -w0 "\${ANDROID_MODULE:-app}/keystore.jks"\` — see
