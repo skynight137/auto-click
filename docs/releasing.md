@@ -29,6 +29,8 @@ repository template layout:
 
 - `ANDROID_MODULE` — Android Gradle module directory; defaults to `app`
 - `RELEASE_JSON` — release metadata path; defaults to `app-release.json`
+- `KEYSTORE_DNAME` — optional certificate subject; when omitted, the keystore
+  generator derives `CN` and `O` from `rootProject.name`
 
 For GitHub Actions, set these as optional repository variables with the same
 names. If they are omitted, the workflow uses the defaults.

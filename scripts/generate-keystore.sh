@@ -4,12 +4,20 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KEYSTORE_PATH="${KEYSTORE_PATH:-$ROOT_DIR/${ANDROID_MODULE:-app}/keystore.jks}"
-KEYSTORE_DNAME="${KEYSTORE_DNAME:-CN=Auto Click, OU=Development, O=Auto Click, L=Unknown, ST=Unknown, C=US}"
 
 fail() {
     echo "ERROR: $*" >&2
     exit 1
 }
+
+ROOT_PROJECT_NAME="$(
+    sed -n 's/^rootProject\.name = "\(.*\)"/\1/p' \
+        "$ROOT_DIR/settings.gradle.kts" 2>/dev/null | head -1
+)"
+[[ -n "$ROOT_PROJECT_NAME" ]] ||
+    fail "rootProject.name is missing from $ROOT_DIR/settings.gradle.kts"
+
+KEYSTORE_DNAME="${KEYSTORE_DNAME:-CN=${ROOT_PROJECT_NAME}, OU=Release, O=${ROOT_PROJECT_NAME}, L=Unknown, ST=Unknown, C=US}"
 
 require_env() {
     local name="$1"

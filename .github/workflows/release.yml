@@ -106,6 +106,7 @@ jobs:
           bash .github/release-tooling/test-release-workflow.sh
           bash .github/release-tooling/test-release-manifest.sh
           bash .github/release-tooling/test-release-artifacts.sh
+          bash .github/release-tooling/test-release-keystore.sh
 
       - name: Import GPG key
         env:

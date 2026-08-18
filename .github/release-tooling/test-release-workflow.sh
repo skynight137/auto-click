@@ -82,10 +82,13 @@ grep -Fq '.github/release-tooling/test-release-manifest.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global manifest tests"
 grep -Fq '.github/release-tooling/test-release-artifacts.sh' "${WORKFLOW}" ||
   fail "release workflow does not use the global release-tooling test namespace"
+grep -Fq '.github/release-tooling/test-release-keystore.sh' "${WORKFLOW}" ||
+  fail "release workflow does not test the generic keystore template"
 grep -Fq '.github/release-tooling/prepare-release.sh' "${ROOT_DIR}/.releaserc.cjs" ||
   fail "semantic-release config does not use the global release-tooling namespace"
 
 if rg -n --glob '!test-release-workflow.sh' --glob '!test-release-artifacts.sh' \
+  --glob '!test-release-keystore.sh' \
   'Auto ?Click|AutoClick|copy-note' "${ROOT_DIR}/.github/release-tooling" \
   "${ROOT_DIR}/.github/workflows/release.yml" "${ROOT_DIR}/.releaserc.cjs"; then
   fail "global release tooling still contains clone-specific identity"
