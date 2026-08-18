@@ -1,10 +1,10 @@
 {
-  "created_at": "2026-08-18T20:08:49.859Z",
-  "version": "1.0.0-dev.2",
-  "description": "AutoClick 1.0.0-dev.2 development release.",
-  "download_url": "https://github.com/skynight137/auto-click/releases/download/v1.0.0-dev.2/AutoClick-1.0.0-dev.2.apk",
-  "signature_download_url": "https://github.com/skynight137/auto-click/releases/download/v1.0.0-dev.2/AutoClick-1.0.0-dev.2.apk.asc",
+  "created_at": "2026-08-18T20:26:38.252Z",
+  "version": "1.0.0-dev.3",
+  "description": "AutoClick 1.0.0-dev.3 development release.",
+  "download_url": "https://github.com/skynight137/auto-click/releases/download/v1.0.0-dev.3/AutoClick-1.0.0-dev.3.apk",
+  "signature_download_url": "https://github.com/skynight137/auto-click/releases/download/v1.0.0-dev.3/AutoClick-1.0.0-dev.3.apk.asc",
   "signature_key_fingerprint": "384AF0D568380F237C0C4813E43BF7291B1BBB90",
-  "sha256": "2b7be418580cba8e34c63eed1bd01d1ca2356f99d6303c8c1b92cd0bb1eb5e9c",
+  "sha256": "55f1b201c7ecd52ee7ab0bc95ac301eb4bf5349e6cd3503f8734124e84f8293e",
   "size_bytes": 9696934
 }
