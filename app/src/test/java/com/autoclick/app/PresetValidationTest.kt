@@ -1,7 +1,6 @@
 package com.autoclick.app
 
 import java.io.ByteArrayInputStream
-import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,21 +28,38 @@ class PresetValidationTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun parseRejectsNonNumericGestureOverrideInsteadOfUsingDefault() {
+        PresetStore.parseJsonString(
+            validPresetJson()
+                .replace(
+                    "\"path\": []",
+                    "\"holdDurationMs\": \"not-a-duration\", \"path\": []",
+                )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun parseRejectsNonNumericGestureRepetitionsInsteadOfUsingDefault() {
+        PresetStore.parseJsonString(
+            validPresetJson()
+                .replace(
+                    "\"type\": \"tap\",",
+                    "\"type\": \"tap\", \"repetitions\": \"not-a-count\",",
+                )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun importReaderRejectsInputOverTheConfiguredByteLimit() {
         val oversized =
-            ByteArrayInputStream(
-                ByteArray(PresetStore.MAX_IMPORT_BYTES + 1) { 'x'.code.toByte() }
-            )
+            ByteArrayInputStream(ByteArray(PresetStore.MAX_IMPORT_BYTES + 1) { 'x'.code.toByte() })
 
         PresetStore.readImportText(oversized)
     }
 
     @Test
     fun validPresetKeepsExplicitlyHiddenGestureMarkers() {
-        val parsed =
-            PresetStore.parseJsonString(
-                validPresetJson(gesturesVisible = false)
-            ).single()
+        val parsed = PresetStore.parseJsonString(validPresetJson(gesturesVisible = false)).single()
 
         assertFalse(parsed.gesturesVisible)
         assertEquals("tap", parsed.gestures.single().type)
@@ -175,5 +191,6 @@ class PresetValidationTest {
             "path2": []
           }]
         }]
-        """.trimIndent()
+        """
+            .trimIndent()
 }

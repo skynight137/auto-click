@@ -132,8 +132,7 @@ object PresetStore {
     private val VALID_EXECUTION_MODES = setOf("forever", "count", "timed")
     private val VALID_GESTURE_TYPES =
         setOf("tap", "freehand", "pinch", "back", "home", "notifications", "recents", "open_app")
-    private val PACKAGE_NAME =
-        Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+    private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
 
     /**
      * Guards every read-modify-write mutation below (save/delete/rename/ importMerge) so two
@@ -362,31 +361,59 @@ object PresetStore {
                     id = po.getString("id"),
                     x = po.getDouble("x").toFloat(),
                     y = po.getDouble("y").toFloat(),
-                    name = po.optString("name", ""),
-                    holdDurationMs = po.optLong("holdDurationMs", -1L),
-                    actionDelayMs = po.optLong("actionDelayMs", -1L),
-                    repetitions = po.optInt("repetitions", 1),
-                    type = po.optString("type", "tap"),
+                    name = optionalString(po, "name", ""),
+                    holdDurationMs = optionalLong(po, "holdDurationMs", -1L),
+                    actionDelayMs = optionalLong(po, "actionDelayMs", -1L),
+                    repetitions = optionalLong(po, "repetitions", 1L).toInt(),
+                    type = optionalString(po, "type", "tap"),
                     path = path,
                     path2 = path2,
-                    packageName = po.optString("packageName", ""),
+                    packageName = optionalString(po, "packageName", ""),
                 )
             }
         return ClickPreset(
             name = o.getString("name"),
             gestures = gestures,
-            holdDurationMs = o.optString("holdDurationMs", "50"),
-            actionDelayMs = o.optString("actionDelayMs", "100"),
-            repeatCount = o.optString("repeatCount", "1"),
-            executionMode = o.optString("executionMode", "forever"),
-            loopCount = o.optString("loopCount", "0"),
-            stopAfterMs = o.optString("stopAfterMs", "10000"),
-            antiDetection = o.optBoolean("antiDetection", false),
-            jitterInterval = o.optString("jitterInterval", "50"),
-            jitterDuration = o.optString("jitterDuration", "10"),
-            jitterRadius = o.optString("jitterRadius", "5"),
-            gesturesVisible = o.optBoolean("gesturesVisible", true),
+            holdDurationMs = optionalString(o, "holdDurationMs", "50"),
+            actionDelayMs = optionalString(o, "actionDelayMs", "100"),
+            repeatCount = optionalString(o, "repeatCount", "1"),
+            executionMode = optionalString(o, "executionMode", "forever"),
+            loopCount = optionalString(o, "loopCount", "0"),
+            stopAfterMs = optionalString(o, "stopAfterMs", "10000"),
+            antiDetection = optionalBoolean(o, "antiDetection", false),
+            jitterInterval = optionalString(o, "jitterInterval", "50"),
+            jitterDuration = optionalString(o, "jitterDuration", "10"),
+            jitterRadius = optionalString(o, "jitterRadius", "5"),
+            gesturesVisible = optionalBoolean(o, "gesturesVisible", true),
         )
+    }
+
+    private fun optionalString(o: JSONObject, key: String, default: String): String {
+        if (!o.has(key)) return default
+        return o.getString(key)
+    }
+
+    private fun optionalBoolean(o: JSONObject, key: String, default: Boolean): Boolean {
+        if (!o.has(key)) return default
+        return o.get(key) as? Boolean ?: throw IllegalArgumentException("$key must be a boolean.")
+    }
+
+    private fun optionalLong(o: JSONObject, key: String, default: Long): Long {
+        if (!o.has(key)) return default
+        val value = o.get(key)
+        return when (value) {
+            is Number -> {
+                val numeric = value.toDouble()
+                if (!numeric.isFinite() || numeric != numeric.toLong().toDouble()) {
+                    throw IllegalArgumentException("$key must be a whole number.")
+                }
+                numeric.toLong()
+            }
+            is String ->
+                value.toLongOrNull()
+                    ?: throw IllegalArgumentException("$key must be a whole number.")
+            else -> throw IllegalArgumentException("$key must be a whole number.")
+        }
     }
 
     private fun validatePresets(presets: List<ClickPreset>) {
@@ -406,13 +433,23 @@ object PresetStore {
             throw IllegalArgumentException("A preset contains too many gestures.")
         }
         requireExecutionMode(preset.executionMode)
-        requireLong(preset.holdDurationMs, "hold duration", 0L, AutoClickService.MAX_HOLD_DURATION_MS)
+        requireLong(
+            preset.holdDurationMs,
+            "hold duration",
+            0L,
+            AutoClickService.MAX_HOLD_DURATION_MS,
+        )
         requireLong(preset.actionDelayMs, "action delay", 0L, MAX_ACTION_DELAY_MS)
         requireLong(preset.repeatCount, "repeat count", 1L, MAX_LOOP_COUNT)
         requireLong(preset.loopCount, "loop count", 0L, MAX_LOOP_COUNT)
         requireLong(preset.stopAfterMs, "stop time", 0L, MAX_STOP_AFTER_MS)
         requireLong(preset.jitterInterval, "jitter interval", 0L, MAX_ACTION_DELAY_MS)
-        requireLong(preset.jitterDuration, "jitter duration", 0L, AutoClickService.MAX_HOLD_DURATION_MS)
+        requireLong(
+            preset.jitterDuration,
+            "jitter duration",
+            0L,
+            AutoClickService.MAX_HOLD_DURATION_MS,
+        )
         val radius = preset.jitterRadius.toFloatOrNull()
         if (radius == null || !radius.isFinite() || radius < 0f || radius > MAX_COORDINATE) {
             throw IllegalArgumentException("Jitter radius is invalid.")
@@ -430,7 +467,11 @@ object PresetStore {
             if (gesture.type !in VALID_GESTURE_TYPES) {
                 throw IllegalArgumentException("Gesture type is not supported.")
             }
-            requireOverride(gesture.holdDurationMs, "Gesture hold duration", AutoClickService.MAX_HOLD_DURATION_MS)
+            requireOverride(
+                gesture.holdDurationMs,
+                "Gesture hold duration",
+                AutoClickService.MAX_HOLD_DURATION_MS,
+            )
             requireOverride(gesture.actionDelayMs, "Gesture action delay", MAX_ACTION_DELAY_MS)
             if (gesture.repetitions.toLong() !in 1L..MAX_LOOP_COUNT) {
                 throw IllegalArgumentException("Gesture repetitions are invalid.")
@@ -440,22 +481,33 @@ object PresetStore {
             when (gesture.type) {
                 "freehand" -> {
                     requirePath(gesture.path, "Freehand path")
-                    if (gesture.path.first().x != gesture.x || gesture.path.first().y != gesture.y) {
+                    if (
+                        gesture.path.first().x != gesture.x || gesture.path.first().y != gesture.y
+                    ) {
                         throw IllegalArgumentException("Freehand anchor does not match its path.")
                     }
                     if (gesture.path2.isNotEmpty()) {
-                        throw IllegalArgumentException("Freehand gestures cannot contain a second path.")
+                        throw IllegalArgumentException(
+                            "Freehand gestures cannot contain a second path."
+                        )
                     }
                 }
                 "pinch" -> {
                     requirePath(gesture.path, "Pinch path")
                     requirePath(gesture.path2, "Pinch second path")
-                    if (gesture.path.first().x != gesture.x || gesture.path.first().y != gesture.y) {
+                    if (
+                        gesture.path.first().x != gesture.x || gesture.path.first().y != gesture.y
+                    ) {
                         throw IllegalArgumentException("Pinch anchor does not match its path.")
                     }
                 }
                 "open_app" -> {
-                    requireText(gesture.packageName, "Target package", MAX_PACKAGE_NAME_LENGTH, true)
+                    requireText(
+                        gesture.packageName,
+                        "Target package",
+                        MAX_PACKAGE_NAME_LENGTH,
+                        true,
+                    )
                     if (!PACKAGE_NAME.matches(gesture.packageName)) {
                         throw IllegalArgumentException("Target package is invalid.")
                     }
@@ -477,7 +529,12 @@ object PresetStore {
         }
     }
 
-    private fun requireText(value: String, label: String, maxLength: Int, required: Boolean = false) {
+    private fun requireText(
+        value: String,
+        label: String,
+        maxLength: Int,
+        required: Boolean = false,
+    ) {
         if ((required && value.isBlank()) || value.length > maxLength) {
             throw IllegalArgumentException("$label is invalid.")
         }

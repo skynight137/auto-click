@@ -169,10 +169,9 @@ fun AutoClickScreen(
             if (uri == null) return@rememberLauncherForActivityResult
             try {
                 val text =
-                    activity.contentResolver
-                        .openInputStream(uri)
-                        ?.use { PresetStore.readImportText(it) }
-                        ?: throw IllegalArgumentException("The selected file could not be opened.")
+                    activity.contentResolver.openInputStream(uri)?.use {
+                        PresetStore.readImportText(it)
+                    } ?: throw IllegalArgumentException("The selected file could not be opened.")
                 val imported = PresetStore.parseJsonString(text)
                 if (imported.isEmpty()) {
                     statusMsg = "No presets found in that file."
@@ -472,9 +471,13 @@ fun AutoClickScreen(
                                                 repetitions = it.repetitions,
                                                 type = it.type,
                                                 path =
-                                                    it.path.map { pp -> PresetPathPoint(pp.x, pp.y) },
+                                                    it.path.map { pp ->
+                                                        PresetPathPoint(pp.x, pp.y)
+                                                    },
                                                 path2 =
-                                                    it.path2.map { pp -> PresetPathPoint(pp.x, pp.y) },
+                                                    it.path2.map { pp ->
+                                                        PresetPathPoint(pp.x, pp.y)
+                                                    },
                                                 packageName = it.packageName,
                                             )
                                         },
@@ -503,8 +506,8 @@ fun AutoClickScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                         TextButton(
-                         onClick = { importLauncher.launch(arrayOf("application/json")) },
+                    TextButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json")) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
