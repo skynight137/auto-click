@@ -120,6 +120,7 @@ fun AutoClickScreen(
     var jitterInterval by remember { mutableStateOf("50") }
     var jitterDuration by remember { mutableStateOf("10") }
     var jitterRadius by remember { mutableStateOf("5") }
+    var gesturesVisible by remember { mutableStateOf(true) }
 
     // ── Session state ─────────────────────────────────────────────────────────
     var running by remember { mutableStateOf(false) }
@@ -170,9 +171,8 @@ fun AutoClickScreen(
                 val text =
                     activity.contentResolver
                         .openInputStream(uri)
-                        ?.bufferedReader()
-                        ?.use { it.readText() }
-                        .orEmpty()
+                        ?.use { PresetStore.readImportText(it) }
+                        ?: throw IllegalArgumentException("The selected file could not be opened.")
                 val imported = PresetStore.parseJsonString(text)
                 if (imported.isEmpty()) {
                     statusMsg = "No presets found in that file."
@@ -227,6 +227,8 @@ fun AutoClickScreen(
         jitterInterval = preset.jitterInterval
         jitterDuration = preset.jitterDuration
         jitterRadius = preset.jitterRadius
+        gesturesVisible = preset.gesturesVisible
+        GestureOverlayManager.setVisible(gesturesVisible)
         presetName = preset.name
         statusMsg =
             if (running) "Loaded \"${preset.name}\" — stop and restart to apply."
@@ -450,42 +452,50 @@ fun AutoClickScreen(
                                 "No gesture added yet — add a tap or freehand gesture via the floating panel first."
                             return@PillButton
                         }
-                        PresetStore.save(
-                            activity,
-                            ClickPreset(
-                                name = trimmed,
-                                gestures =
-                                    currentGestures.map {
-                                        PresetGesture(
-                                            id = it.id,
-                                            x = it.x,
-                                            y = it.y,
-                                            name = it.name,
-                                            holdDurationMs = it.holdDurationMs,
-                                            actionDelayMs = it.actionDelayMs,
-                                            repetitions = it.repetitions,
-                                            type = it.type,
-                                            path =
-                                                it.path.map { pp -> PresetPathPoint(pp.x, pp.y) },
-                                            path2 =
-                                                it.path2.map { pp -> PresetPathPoint(pp.x, pp.y) },
-                                        )
-                                    },
-                                holdDurationMs = holdDurationMs,
-                                actionDelayMs = actionDelayMs,
-                                repeatCount = repeatCount,
-                                executionMode = executionMode,
-                                loopCount = loopCount,
-                                stopAfterMs = stopAfterMs,
-                                antiDetection = antiDetection,
-                                jitterInterval = jitterInterval,
-                                jitterDuration = jitterDuration,
-                                jitterRadius = jitterRadius,
-                                gesturesVisible = true,
-                            ),
-                        )
-                        presets = PresetStore.loadAll(activity)
-                        statusMsg = "Saved \"$trimmed\"."
+                        val currentGesturesVisible =
+                            if (running) GestureOverlayManager.isVisible() else gesturesVisible
+                        gesturesVisible = currentGesturesVisible
+                        try {
+                            PresetStore.save(
+                                activity,
+                                ClickPreset(
+                                    name = trimmed,
+                                    gestures =
+                                        currentGestures.map {
+                                            PresetGesture(
+                                                id = it.id,
+                                                x = it.x,
+                                                y = it.y,
+                                                name = it.name,
+                                                holdDurationMs = it.holdDurationMs,
+                                                actionDelayMs = it.actionDelayMs,
+                                                repetitions = it.repetitions,
+                                                type = it.type,
+                                                path =
+                                                    it.path.map { pp -> PresetPathPoint(pp.x, pp.y) },
+                                                path2 =
+                                                    it.path2.map { pp -> PresetPathPoint(pp.x, pp.y) },
+                                                packageName = it.packageName,
+                                            )
+                                        },
+                                    holdDurationMs = holdDurationMs,
+                                    actionDelayMs = actionDelayMs,
+                                    repeatCount = repeatCount,
+                                    executionMode = executionMode,
+                                    loopCount = loopCount,
+                                    stopAfterMs = stopAfterMs,
+                                    antiDetection = antiDetection,
+                                    jitterInterval = jitterInterval,
+                                    jitterDuration = jitterDuration,
+                                    jitterRadius = jitterRadius,
+                                    gesturesVisible = currentGesturesVisible,
+                                ),
+                            )
+                            presets = PresetStore.loadAll(activity)
+                            statusMsg = "Saved \"$trimmed\"."
+                        } catch (_: IllegalArgumentException) {
+                            statusMsg = "Save failed — check the preset values."
+                        }
                     },
                 )
 
@@ -493,8 +503,8 @@ fun AutoClickScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                         TextButton(
+                         onClick = { importLauncher.launch(arrayOf("application/json")) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
@@ -806,7 +816,7 @@ fun AutoClickScreen(
                                     jitterIntervalMs = jitterInterval.toLongOrNull() ?: 0L,
                                     jitterDurationMs = jitterDuration.toLongOrNull() ?: 0L,
                                     jitterRadiusPx = jitterRadius.toFloatOrNull() ?: 0f,
-                                    gesturesVisible = true,
+                                     gesturesVisible = gesturesVisible,
                                     defaultRepetitions = reps,
                                     onStop = { running = false },
                                 )

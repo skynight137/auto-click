@@ -162,7 +162,8 @@ internal fun FloatingButtonService.selectPreset(preset: ClickPreset) {
         return
     }
     activePresetName = preset.name
-    GestureOverlayManager.sync(this, config.gestures)
+    areGesturesVisible = preset.gesturesVisible
+    val markersSynced = GestureOverlayManager.sync(this, config.gestures)
     GestureOverlayManager.setVisible(areGesturesVisible)
     // switchConfig() always lands the session paused — mirror that in the
     // panel's pause button and marker touchability (same as onStartCommand's
@@ -171,5 +172,11 @@ internal fun FloatingButtonService.selectPreset(preset: ClickPreset) {
     pauseBtn.text = "▶"
     GestureOverlayManager.setTouchable(true)
     applyPanelStyle()
-    Toast.makeText(this, "Switched to \"${preset.name}\"", Toast.LENGTH_SHORT).show()
+    Toast.makeText(
+            this,
+            if (markersSynced) "Switched to \"${preset.name}\""
+            else "Switched, but some gesture markers could not be displayed.",
+            Toast.LENGTH_SHORT,
+        )
+        .show()
 }

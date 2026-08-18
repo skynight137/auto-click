@@ -213,6 +213,19 @@ object AutoClickController {
     ): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         val service = AutoClickService.instance ?: return false
+        if (
+            executionMode !in setOf("forever", "count", "timed") ||
+                loopCount < 0 ||
+                stopAfterMs < 0 ||
+                actionDelayMs < 0 ||
+                holdDurationMs < 0 ||
+                jitterIntervalMs < 0 ||
+                jitterDurationMs < 0 ||
+                !jitterRadiusPx.isFinite() ||
+                jitterRadiusPx < 0f ||
+                defaultRepetitions < 1
+        )
+            return false
 
         val config =
             ClickConfig(

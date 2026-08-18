@@ -1,6 +1,9 @@
 package com.autoclick.app
 
 import android.content.Context
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.nio.charset.StandardCharsets
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -115,6 +118,22 @@ private fun uniquePresetName(existing: List<String>, candidate: String): String 
 object PresetStore {
     private const val PREFS = "autoclick_presets"
     private const val KEY_PRESETS = "presets_json"
+    internal const val MAX_IMPORT_BYTES = 1_000_000
+    private const val MAX_PRESETS = 50
+    private const val MAX_GESTURES = 100
+    private const val MAX_PATH_POINTS = 1_000
+    private const val MAX_NAME_LENGTH = 100
+    private const val MAX_ID_LENGTH = 128
+    private const val MAX_PACKAGE_NAME_LENGTH = 255
+    private const val MAX_COORDINATE = 10_000f
+    private const val MAX_ACTION_DELAY_MS = 60_000L
+    private const val MAX_LOOP_COUNT = 1_000_000L
+    private const val MAX_STOP_AFTER_MS = 7 * 24 * 60 * 60 * 1_000L
+    private val VALID_EXECUTION_MODES = setOf("forever", "count", "timed")
+    private val VALID_GESTURE_TYPES =
+        setOf("tap", "freehand", "pinch", "back", "home", "notifications", "recents", "open_app")
+    private val PACKAGE_NAME =
+        Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
 
     /**
      * Guards every read-modify-write mutation below (save/delete/rename/ importMerge) so two
@@ -131,8 +150,7 @@ object PresetStore {
     fun loadAll(context: Context): List<ClickPreset> {
         val raw = prefs(context).getString(KEY_PRESETS, null) ?: return emptyList()
         return try {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i -> fromJson(arr.getJSONObject(i)) }
+            parseJsonString(raw)
         } catch (_: Exception) {
             emptyList()
         }
@@ -167,6 +185,7 @@ object PresetStore {
      * a user-chosen file.
      */
     fun toJsonString(presets: List<ClickPreset>): String {
+        validatePresets(presets)
         val arr = JSONArray()
         presets.forEach { arr.put(toJson(it)) }
         return arr.toString(2)
@@ -178,14 +197,40 @@ object PresetStore {
      * all" file both import the same way. Throws if the content isn't valid preset JSON.
      */
     fun parseJsonString(raw: String): List<ClickPreset> {
+        if (raw.toByteArray(StandardCharsets.UTF_8).size > MAX_IMPORT_BYTES) {
+            throw IllegalArgumentException("Preset file is too large.")
+        }
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return emptyList()
-        return if (trimmed.startsWith("[")) {
+        val parsed =
+            if (trimmed.startsWith("[")) {
             val arr = JSONArray(trimmed)
-            (0 until arr.length()).map { i -> fromJson(arr.getJSONObject(i)) }
-        } else {
-            listOf(fromJson(JSONObject(trimmed)))
+                if (arr.length() > MAX_PRESETS) {
+                    throw IllegalArgumentException("Preset file contains too many presets.")
+                }
+                (0 until arr.length()).map { i -> fromJson(arr.getJSONObject(i)) }
+            } else {
+                listOf(fromJson(JSONObject(trimmed)))
+            }
+        validatePresets(parsed)
+        return parsed
+    }
+
+    /** Reads a user-selected import without ever materializing more than the import ceiling. */
+    fun readImportText(input: InputStream): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_IMPORT_BYTES) {
+                throw IllegalArgumentException("Preset file is too large.")
+            }
+            output.write(buffer, 0, read)
         }
+        return output.toString(StandardCharsets.UTF_8.name())
     }
 
     /**
@@ -216,6 +261,7 @@ object PresetStore {
      * guaranteed to observe it.
      */
     private fun persist(context: Context, presets: List<ClickPreset>) {
+        validatePresets(presets)
         val arr = JSONArray()
         presets.forEach { arr.put(toJson(it)) }
         prefs(context).edit().putString(KEY_PRESETS, arr.toString()).commit()
@@ -278,10 +324,16 @@ object PresetStore {
 
     private fun fromJson(o: JSONObject): ClickPreset {
         val ptsArr = o.getJSONArray("gestures")
+        if (ptsArr.length() > MAX_GESTURES) {
+            throw IllegalArgumentException("A preset contains too many gestures.")
+        }
         val gestures =
             (0 until ptsArr.length()).map { i ->
                 val po = ptsArr.getJSONObject(i)
                 val pathArr = po.optJSONArray("path")
+                if (pathArr != null && pathArr.length() > MAX_PATH_POINTS) {
+                    throw IllegalArgumentException("A gesture path contains too many points.")
+                }
                 val path =
                     if (pathArr != null) {
                         (0 until pathArr.length()).map { j ->
@@ -293,6 +345,9 @@ object PresetStore {
                         }
                     } else emptyList()
                 val path2Arr = po.optJSONArray("path2")
+                if (path2Arr != null && path2Arr.length() > MAX_PATH_POINTS) {
+                    throw IllegalArgumentException("A gesture path contains too many points.")
+                }
                 val path2 =
                     if (path2Arr != null) {
                         (0 until path2Arr.length()).map { j ->
@@ -333,6 +388,136 @@ object PresetStore {
             gesturesVisible = o.optBoolean("gesturesVisible", true),
         )
     }
+
+    private fun validatePresets(presets: List<ClickPreset>) {
+        if (presets.size > MAX_PRESETS) {
+            throw IllegalArgumentException("Preset file contains too many presets.")
+        }
+        presets.forEach(::validatePreset)
+    }
+
+    internal fun validate(preset: ClickPreset) {
+        validatePreset(preset)
+    }
+
+    private fun validatePreset(preset: ClickPreset) {
+        requireText(preset.name, "Preset name", MAX_NAME_LENGTH, required = true)
+        if (preset.gestures.size > MAX_GESTURES) {
+            throw IllegalArgumentException("A preset contains too many gestures.")
+        }
+        requireExecutionMode(preset.executionMode)
+        requireLong(preset.holdDurationMs, "hold duration", 0L, AutoClickService.MAX_HOLD_DURATION_MS)
+        requireLong(preset.actionDelayMs, "action delay", 0L, MAX_ACTION_DELAY_MS)
+        requireLong(preset.repeatCount, "repeat count", 1L, MAX_LOOP_COUNT)
+        requireLong(preset.loopCount, "loop count", 0L, MAX_LOOP_COUNT)
+        requireLong(preset.stopAfterMs, "stop time", 0L, MAX_STOP_AFTER_MS)
+        requireLong(preset.jitterInterval, "jitter interval", 0L, MAX_ACTION_DELAY_MS)
+        requireLong(preset.jitterDuration, "jitter duration", 0L, AutoClickService.MAX_HOLD_DURATION_MS)
+        val radius = preset.jitterRadius.toFloatOrNull()
+        if (radius == null || !radius.isFinite() || radius < 0f || radius > MAX_COORDINATE) {
+            throw IllegalArgumentException("Jitter radius is invalid.")
+        }
+
+        val ids = HashSet<String>()
+        preset.gestures.forEach { gesture ->
+            requireText(gesture.id, "Gesture id", MAX_ID_LENGTH, required = true)
+            if (!ids.add(gesture.id)) {
+                throw IllegalArgumentException("Gesture ids must be unique.")
+            }
+            requireText(gesture.name, "Gesture name", MAX_NAME_LENGTH)
+            requireCoordinate(gesture.x, "Gesture x")
+            requireCoordinate(gesture.y, "Gesture y")
+            if (gesture.type !in VALID_GESTURE_TYPES) {
+                throw IllegalArgumentException("Gesture type is not supported.")
+            }
+            requireOverride(gesture.holdDurationMs, "Gesture hold duration", AutoClickService.MAX_HOLD_DURATION_MS)
+            requireOverride(gesture.actionDelayMs, "Gesture action delay", MAX_ACTION_DELAY_MS)
+            if (gesture.repetitions.toLong() !in 1L..MAX_LOOP_COUNT) {
+                throw IllegalArgumentException("Gesture repetitions are invalid.")
+            }
+            gesture.path.forEach { point -> validatePathPoint(point) }
+            gesture.path2.forEach { point -> validatePathPoint(point) }
+            when (gesture.type) {
+                "freehand" -> {
+                    requirePath(gesture.path, "Freehand path")
+                    if (gesture.path.first().x != gesture.x || gesture.path.first().y != gesture.y) {
+                        throw IllegalArgumentException("Freehand anchor does not match its path.")
+                    }
+                    if (gesture.path2.isNotEmpty()) {
+                        throw IllegalArgumentException("Freehand gestures cannot contain a second path.")
+                    }
+                }
+                "pinch" -> {
+                    requirePath(gesture.path, "Pinch path")
+                    requirePath(gesture.path2, "Pinch second path")
+                    if (gesture.path.first().x != gesture.x || gesture.path.first().y != gesture.y) {
+                        throw IllegalArgumentException("Pinch anchor does not match its path.")
+                    }
+                }
+                "open_app" -> {
+                    requireText(gesture.packageName, "Target package", MAX_PACKAGE_NAME_LENGTH, true)
+                    if (!PACKAGE_NAME.matches(gesture.packageName)) {
+                        throw IllegalArgumentException("Target package is invalid.")
+                    }
+                    requireNoPaths(gesture)
+                }
+                else -> {
+                    if (gesture.packageName.isNotEmpty()) {
+                        throw IllegalArgumentException("Only open-app gestures can have a package.")
+                    }
+                    requireNoPaths(gesture)
+                }
+            }
+        }
+    }
+
+    private fun requireExecutionMode(value: String) {
+        if (value !in VALID_EXECUTION_MODES) {
+            throw IllegalArgumentException("Execution mode is invalid.")
+        }
+    }
+
+    private fun requireText(value: String, label: String, maxLength: Int, required: Boolean = false) {
+        if ((required && value.isBlank()) || value.length > maxLength) {
+            throw IllegalArgumentException("$label is invalid.")
+        }
+    }
+
+    private fun requireLong(value: String, label: String, min: Long, max: Long) {
+        val parsed = value.toLongOrNull()
+        if (parsed == null || parsed !in min..max) {
+            throw IllegalArgumentException("$label is invalid.")
+        }
+    }
+
+    private fun requireOverride(value: Long, label: String, max: Long) {
+        if (value != -1L && value !in 0L..max) {
+            throw IllegalArgumentException("$label is invalid.")
+        }
+    }
+
+    private fun requireCoordinate(value: Float, label: String) {
+        if (!value.isFinite() || value !in 0f..MAX_COORDINATE) {
+            throw IllegalArgumentException("$label is invalid.")
+        }
+    }
+
+    private fun validatePathPoint(point: PresetPathPoint) {
+        requireCoordinate(point.x, "Path x")
+        requireCoordinate(point.y, "Path y")
+    }
+
+    private fun requirePath(path: List<PresetPathPoint>, label: String) {
+        if (path.size < 2 || path.size > MAX_PATH_POINTS) {
+            throw IllegalArgumentException("$label is invalid.")
+        }
+    }
+
+    private fun requireNoPaths(gesture: PresetGesture) {
+        if (gesture.path.isNotEmpty() || gesture.path2.isNotEmpty()) {
+            throw IllegalArgumentException("This gesture type cannot contain a path.")
+        }
+    }
 }
 
 /**
@@ -347,7 +532,8 @@ object PresetStore {
  * callback (the one that tears down the floating panel) untouched.
  */
 fun ClickPreset.toClickConfig(onStop: () -> Unit = {}): ClickConfig {
-    val reps = repeatCount.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    PresetStore.validate(this)
+    val reps = repeatCount.toInt()
     return ClickConfig(
         gestures =
             gestures.map {
