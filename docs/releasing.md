@@ -1,12 +1,22 @@
-# Releasing Copy Note
+# Releasing an Android app with release-tooling
 
-Copy Note uses the current repository template's semantic-release pipeline.
+The repository uses the generic `release-tooling` semantic-release pipeline.
+The complete reusable namespace is `.github/release-tooling/`; it is intended
+to be copied to other Android clone projects without renaming scripts or
+embedding this application's identity. The APK name, keystore subject, and
+release description are derived from `rootProject.name`, so each clone keeps
+its own identity without changing the shared tooling.
+
+AutoClick remains the owner of its app-specific result: the default published
+manifest is `app-release.json`, its Android package IDs live in the Android
+module, and the app opens its configured GitHub Releases page rather than
+fetching that manifest.
 The `dev` branch publishes prereleases, while releases from `main` publish
 stable versions:
 
 ```text
-dev  ──> v1.1.6-dev.1
-main ──> v1.1.6
+dev  ──> prerelease
+main ──> stable release
 ```
 
 ## Release inputs
@@ -22,6 +32,22 @@ The release workflow uses:
 - `GPG_PASSPHRASE` — passphrase for the GPG private key
 - `GPG_FINGERPRINT` — repository secret used to select the GPG signing key
 
+Optional clone settings are read from the environment and default to the
+repository template layout:
+
+- `ANDROID_MODULE` — Android Gradle module directory; defaults to `app`
+- `RELEASE_JSON` — release metadata path; defaults to `app-release.json`
+- `KEYSTORE_DNAME` — optional certificate subject; when omitted, the keystore
+  generator derives `CN` and `O` from `rootProject.name`
+
+The shared scripts expose these validated paths through the
+`release_tooling_*` shell namespace. Do not duplicate module, release
+directory, keystore, manifest, or root-project-name parsing in a clone's own
+scripts. Configure the environment values above instead.
+
+For GitHub Actions, set these as optional repository variables with the same
+names. If they are omitted, the workflow uses the defaults.
+
 Crowdin uses two additional repository secrets for translation synchronization:
 
 - `CROWDIN_PROJECT_ID`
@@ -32,8 +58,8 @@ not create or rotate it as part of an Android release unless a future service
 starts using it.
 
 Never commit credentials, signing keys, release tokens, or production-only
-URLs. Local release signing requires `app/keystore.jks`; debug builds do not
-require release credentials.
+URLs. Local release signing requires `${ANDROID_MODULE:-app}/keystore.jks`;
+debug builds do not require release credentials.
 
 The release workflow validates every keystore and GPG input before decoding or
 importing any secret-derived material. It checks both base64 payloads and the
@@ -44,8 +70,7 @@ job before any release build or signing step begins.
 The app uses a deliberately simple update flow: **Open release page** opens
 GitHub Releases, where the user chooses an APK and follows Android's installer
 prompts. Release automation still publishes the APK, detached signature, and
-metadata for release tooling and distribution records. The current app flow is
-documented in [Update flow](updater-comparison.md).
+metadata for release tooling and distribution records.
 
 ## Configure release secrets
 
@@ -66,9 +91,9 @@ put private keys or passwords in the repository.
 
 ### Android keystore values
 
-Release builds always use `app/keystore.jks`. Do not replace an existing
-keystore: changing it changes the signing identity and prevents Android from
-treating future builds as updates to the installed app.
+Release builds use `${ANDROID_MODULE:-app}/keystore.jks`. Do not replace an
+existing keystore: changing it changes the signing identity and prevents
+Android from treating future builds as updates to the installed app.
 
 For a new release setup, run this complete command sequence from the repository
 root. It generates the keystore without prompts, creates a single-line
@@ -76,24 +101,25 @@ root. It generates the keystore without prompts, creates a single-line
 
 ```bash
 source .bin/env.sh
+export ANDROID_MODULE="${ANDROID_MODULE:-app}"
 export KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
-export KEYSTORE_ENTRY_ALIAS="copynote-release"
+export KEYSTORE_ENTRY_ALIAS="android-release"
 export KEYSTORE_ENTRY_PASSWORD="${KEYSTORE_PASSWORD}"
 
-./scripts/generate-keystore.sh
-base64 -w 0 app/keystore.jks > /tmp/copynote-keystore.b64
+bash .github/release-tooling/generate-keystore.sh
+base64 -w 0 "${ANDROID_MODULE}/keystore.jks" > /tmp/release-tooling-keystore.b64
 
-gh secret set KEYSTORE_B64 < /tmp/copynote-keystore.b64
+gh secret set KEYSTORE_B64 < /tmp/release-tooling-keystore.b64
 gh secret set KEYSTORE_PASSWORD --body "${KEYSTORE_PASSWORD}"
 gh secret set KEYSTORE_ENTRY_ALIAS --body "${KEYSTORE_ENTRY_ALIAS}"
 gh secret set KEYSTORE_ENTRY_PASSWORD --body "${KEYSTORE_ENTRY_PASSWORD}"
 
-rm -f /tmp/copynote-keystore.b64
+rm -f /tmp/release-tooling-keystore.b64
 unset KEYSTORE_PASSWORD KEYSTORE_ENTRY_ALIAS KEYSTORE_ENTRY_PASSWORD
 ```
 
-Keep `app/keystore.jks` in the local release environment. It is ignored by
-Git and must never be committed.
+Keep `${ANDROID_MODULE:-app}/keystore.jks` in the local release environment.
+It is ignored by Git and must never be committed.
 
 ### GPG signing values
 
@@ -111,24 +137,24 @@ printf '%s' "${GPG_PASSPHRASE}" > "${GPG_PASS_FILE}"
 gpg --batch --pinentry-mode loopback \
   --passphrase-file "${GPG_PASS_FILE}" \
   --quick-generate-key \
-  "Copy Note Release <release@copynote.invalid>" rsa4096 sign 2y
+  "Android Release <release@android.invalid>" rsa4096 sign 2y
 
 export GPG_FINGERPRINT="$(
   gpg --batch --with-colons \
-    --list-secret-keys 'release@copynote.invalid' |
+    --list-secret-keys 'release@android.invalid' |
     awk -F: '$1 == "fpr" { print $10; exit }'
 )"
 
 gpg --batch --pinentry-mode loopback \
   --passphrase-file "${GPG_PASS_FILE}" \
   --armor --export-secret-keys "${GPG_FINGERPRINT}" |
-  base64 -w 0 > /tmp/copynote-release-private.asc.b64
+  base64 -w 0 > /tmp/release-tooling-private.asc.b64
 
-gh secret set GPG_PRIVATE_KEY_B64 < /tmp/copynote-release-private.asc.b64
+gh secret set GPG_PRIVATE_KEY_B64 < /tmp/release-tooling-private.asc.b64
 gh secret set GPG_PASSPHRASE --body "${GPG_PASSPHRASE}"
 gh secret set GPG_FINGERPRINT --body "${GPG_FINGERPRINT}"
 
-rm -f "${GPG_PASS_FILE}" /tmp/copynote-release-private.asc.b64
+rm -f "${GPG_PASS_FILE}" /tmp/release-tooling-private.asc.b64
 unset GPG_PASS_FILE GPG_PASSPHRASE GPG_FINGERPRINT
 ```
 
@@ -147,60 +173,23 @@ After uploading, verify only that the secret names exist in GitHub Actions
 settings. Never echo or paste their values into issues, logs, chat, or
 committed files.
 
-## APK size and reduction options
+## APK size and inspection
 
-A local `assembleRelease` build measured **14.8 MB** for the universal
-`CopyNote-release.apk`. The release build already enables both R8 minification
-and resource shrinking in `app/build.gradle.kts`.
-
-The dominant contributors are the native SQLCipher libraries, which are stored
-once for each supported ABI:
-
-| ABI | SQLCipher native library |
-| --- | ---: |
-| `arm64-v8a` | 3.63 MB |
-| `armeabi-v7a` | 2.24 MB |
-| `x86` | 3.51 MB |
-| `x86_64` | 4.03 MB |
-| **Total** | **13.40 MB** |
-
-The compressed `classes.dex` is about 1.15 MB. The native libraries cannot be
-meaningfully reduced by R8 because they are compiled binaries required for the
-encrypted SQLite database.
-
-Choose the distribution strategy based on where the APK is delivered:
-
-1. **Google Play: publish an Android App Bundle (`.aab`)**. Play automatically
-   generates ABI-specific APKs, so each device downloads only its native
-   library. This is the recommended option for reducing end-user download
-   size.
-2. **Direct GitHub/APK distribution: publish ABI-specific APKs**. Build
-   separate `arm64-v8a`, `armeabi-v7a`, and emulator APKs, then provide a
-   matching manifest and SHA-256 for each ABI. The current updater publishes
-   one universal APK URL, so ABI-specific delivery requires an updater/manifest
-   design change.
-3. **Universal APK compatibility: keep the current build**. This supports
-   physical ARM devices and x86 emulators from one download, but necessarily
-   includes all four SQLCipher binaries.
-
-The app uses `net.zetetic:sqlcipher-android`, whose native libraries are built
-with 16 KB ELF alignment for Android 15 and newer 16 KB page-size devices.
-Keep the SQLCipher dependency on a release that preserves that alignment.
-
-Do not remove SQLCipher or switch to plain SQLite merely to reduce the APK.
-That would change the encrypted-storage security model. Likewise, do not
-remove 32-bit ARM or x86 support without explicitly accepting the affected
-device and emulator compatibility loss.
-
-To inspect a release artifact locally:
+The release build enables R8 minification and resource shrinking in
+`app/build.gradle.kts`. Measure the current artifact after each dependency or
+resource change instead of carrying forward a size claim from the source
+template:
 
 ```bash
 source .bin/env.sh
 ./gradlew :app:assembleRelease
-stat -c '%s bytes' app/build/outputs/apk/release/CopyNote-release.apk
-unzip -lv app/build/outputs/apk/release/CopyNote-release.apk \
+stat -c '%s bytes' "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-release.apk"
+unzip -lv "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-release.apk" \
   | grep -E 'lib/.+\\.so|classes\\.dex|resources\\.arsc'
 ```
+
+Do not remove the accessibility-service or overlay dependencies merely to
+reduce the APK. Those components provide the app's core automation behavior.
 
 ## Release process
 
@@ -215,22 +204,22 @@ line used by this repository.
 Semantic-release:
 
 1. Determines the next version from commits since the last release.
-2. Updates `app/gradle.properties` and `CHANGELOG.md`.
-3. Runs `.github/scripts/prepare-release.sh`.
-4. Builds and signs `CopyNote-<version>.apk`.
+2. Updates `${ANDROID_MODULE:-app}/gradle.properties` and `CHANGELOG.md`.
+3. Runs `.github/release-tooling/prepare-release.sh`.
+4. Builds and signs `<ProjectName>-<version>.apk`.
 5. Creates the matching Git tag and GitHub release.
-6. Publishes `app-release.json` with the release URLs.
+6. Publishes `${RELEASE_JSON:-app-release.json}` with the release URLs.
 
-The workflow validates `app-release.json` as JSON and checks its required
+The workflow validates `${RELEASE_JSON:-app-release.json}` as JSON and checks its required
 version, download URL, SHA-256, and detached-signature fingerprint fields before
 semantic-release starts. This keeps unresolved merge-conflict markers or
 incomplete metadata from reaching the release build.
 
 Release preparation fails closed unless the build output contains exactly one
-universal `CopyNote-release.apk`. The APK, detached signature, and release
+universal `<ProjectName>-release.apk`. The APK, detached signature, and release
 manifest are staged in temporary files; the final paths are replaced only after
 the digest, size, signature, and metadata checks succeed. A failed preparation
-restores the previous `app/gradle.properties` version and leaves the previous
+restores the previous `${ANDROID_MODULE:-app}/gradle.properties` version and leaves the previous
 manifest untouched.
 
 Do not hand-edit the release version, push a `v*` tag manually, or rerun an
@@ -239,14 +228,17 @@ created it.
 
 ## Release manifest
 
-The app update metadata is stored in `/app-release.json`:
+The update metadata is generated at `${RELEASE_JSON:-app-release.json}` after a
+successful release. A new clone does not need to carry a placeholder manifest;
+the first release creates this app-specific file from the verified APK and
+signature.
 
 ```json
 {
   "created_at": "2026-08-12T00:00:00Z",
   "description": "Release notes in Markdown.",
-  "download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/CopyNote-1.0.3.apk",
-  "signature_download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/CopyNote-1.0.3.apk.asc",
+  "download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/<ProjectName>-1.0.3.apk",
+  "signature_download_url": "https://github.com/<owner>/<repository>/releases/download/v1.0.3/<ProjectName>-1.0.3.apk.asc",
   "signature_key_fingerprint": "0123456789ABCDEF0123456789ABCDEF01234567",
   "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "size_bytes": 1351621,
@@ -260,9 +252,9 @@ APK size advertised to the app before download. A detached signature must be
 paired with the 40-character `signature_key_fingerprint`; the signature URL and
 fingerprint are optional only when no detached signature is published.
 
-The app does not fetch or parse `app-release.json`. It opens the GitHub Releases
+The app does not fetch or parse `${RELEASE_JSON:-app-release.json}`. It opens the GitHub Releases
 page generated from `release.repository`, and users select and install the APK
-manually. The release workflow retains `app-release.json` as published release
+manually. The release workflow retains `${RELEASE_JSON:-app-release.json}` as published release
 metadata for automation and distribution records.
 
 The canonical GitHub repository for the default manifest URLs is
@@ -274,21 +266,54 @@ publishing metadata to an unintended origin.
 The release page URL is derived from `release.repository`, so changing the
 artifact repository requires updating that property as well.
 
+## Reusing the template in another clone
+
+Copy `.github/release-tooling/`, `.github/workflows/release.yml`,
+`.releaserc.cjs`, `package.json`, and `package-lock.json` into the clone. The
+clone must provide:
+
+```kotlin
+// settings.gradle.kts
+rootProject.name = "TemplateApp"
+```
+
+and an Android module with its own `gradle.properties` version file. The
+`rootProject.name` declaration may include a trailing Kotlin `//` comment; the
+validated name is used for the APK filename and generated keystore subject.
+generic artifact and keystore tests include a `mobile` module fixture and an
+app-specific `release-metadata.json` result, so the shared scripts can be
+exercised without changing their names:
+
+```bash
+bash .github/release-tooling/test-release-artifacts.sh
+bash .github/release-tooling/test-release-keystore.sh
+```
+
+The clone should replace the app-owned Android package ID, repository default,
+and manifest filename only where its application configuration requires it.
+No shared release script should contain the original clone's name.
+
 ## Local verification
 
 Run the repository-managed toolchain before opening a release pull request:
 
 ```bash
 source .bin/env.sh 2>/dev/null || true
-./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+./gradlew :"${ANDROID_MODULE:-app}":testDebugUnitTest \
+  :"${ANDROID_MODULE:-app}":compileDebugAndroidTestKotlin \
+  :"${ANDROID_MODULE:-app}":assembleDebug
 npm ci --include=dev
-node -e "JSON.parse(require('fs').readFileSync('app-release.json', 'utf8')); console.log('release JSON valid')"
-node -e 'const m=require("./app-release.json"); if (!m.version || !m.download_url || !/^[0-9a-f]{64}$/.test(m.sha256)) process.exit(1); console.log("release metadata valid")'
-node -e 'const m=require("./app-release.json"); if (m.signature_download_url && !/^[A-Fa-f0-9]{40}$/.test(m.signature_key_fingerprint || "")) process.exit(1); console.log("release signature metadata valid")'
-node -e "JSON.parse(require('fs').readFileSync('.releaserc', 'utf8')); console.log('semantic-release config valid')"
-bash -n scripts/setup.sh .github/scripts/*.sh
-bash .github/scripts/test-release-workflow.sh
-bash .github/scripts/test-release-artifacts.sh
+if [[ -f "${RELEASE_JSON:-app-release.json}" ]]; then
+  RELEASE_JSON="${RELEASE_JSON:-app-release.json}" \
+    bash .github/release-tooling/validate-release-manifest.sh
+else
+  echo "No previous release manifest; first release will create it"
+fi
+node -e "const config = require('./.releaserc.cjs'); if (!Array.isArray(config.plugins)) process.exit(1); console.log('semantic-release config valid')"
+bash -n scripts/setup.sh .github/release-tooling/*.sh
+bash .github/release-tooling/test-github-repository.sh
+bash .github/release-tooling/test-release-workflow.sh
+bash .github/release-tooling/test-release-artifacts.sh
 ```
 
 To validate release planning without publishing or changing the repository:
@@ -306,13 +331,14 @@ For a real signed preparation test, configure the release secrets in the
 environment, source `.bin/env.sh`, and run:
 
 ```bash
-bash .github/scripts/prepare-release.sh 0.1.1
-test -s app/build/outputs/apk/release/CopyNote-0.1.1.apk
-test -s app/build/outputs/apk/release/CopyNote-0.1.1.apk.asc
+bash .github/release-tooling/prepare-release.sh 0.1.1
+test -s "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-0.1.1.apk"
+test -s "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-0.1.1.apk.asc"
 ```
 
 If this is only a throwaway test, restore generated metadata afterward:
 
 ```bash
-git restore app/gradle.properties app-release.json
+git restore "${ANDROID_MODULE:-app}/gradle.properties" \
+  "${RELEASE_JSON:-app-release.json}"
 ```

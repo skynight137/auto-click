@@ -4,11 +4,15 @@ on:
   push:
     branches:
       - main
+      - dev
   workflow_dispatch:
 
 jobs:
   release:
     name: Release
+    env:
+      ANDROID_MODULE: ${{ vars.ANDROID_MODULE || 'app' }}
+      RELEASE_JSON: ${{ vars.RELEASE_JSON || 'app-release.json' }}
     permissions:
       contents: write
       id-token: write
@@ -69,8 +73,10 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          printf '%s' "${KEYSTORE_B64}" | base64 --decode > app/keystore.jks
-          test -s app/keystore.jks || {
+          source .github/release-tooling/release-config.sh
+          KEYSTORE_PATH="$(release_tooling_keystore_path)"
+          printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${KEYSTORE_PATH}"
+          test -s "${KEYSTORE_PATH}" || {
             echo "::error::Decoded keystore is empty"
             exit 1
           }
@@ -86,13 +92,23 @@ jobs:
 
       - name: Validate release manifest
         run: |
-          node -e "const manifest = JSON.parse(require('fs').readFileSync('app-release.json', 'utf8')); if (!manifest.version || !manifest.download_url || !/^[0-9a-f]{64}$/.test(manifest.sha256)) process.exit(1); if (manifest.signature_download_url && !/^[A-Fa-f0-9]{40}$/.test(manifest.signature_key_fingerprint || '')) process.exit(1); console.log('release manifest JSON valid')"
+          source .github/release-tooling/release-config.sh
+          RELEASE_JSON="$(release_tooling_release_json)"
+          if [[ -f "${RELEASE_JSON}" ]]; then
+            RELEASE_JSON="${RELEASE_JSON}" bash .github/release-tooling/validate-release-manifest.sh
+          else
+            echo "No previous release manifest; the first release will create ${RELEASE_JSON}"
+          fi
 
       - name: Verify release scripts
         run: |
-          bash -n .github/scripts/*.sh
-          bash .github/scripts/test-release-workflow.sh
-          bash .github/scripts/test-release-artifacts.sh
+          bash -n .github/release-tooling/*.sh
+          bash .github/release-tooling/test-github-repository.sh
+          bash .github/release-tooling/test-release-config.sh
+          bash .github/release-tooling/test-release-workflow.sh
+          bash .github/release-tooling/test-release-manifest.sh
+          bash .github/release-tooling/test-release-artifacts.sh
+          bash .github/release-tooling/test-release-keystore.sh
 
       - name: Import GPG key
         env:
@@ -153,5 +169,5 @@ jobs:
         if: steps.release.outputs.new_release_published == 'true'
         uses: actions/attest-build-provenance@v2
         with:
-          subject-name: 'Copy Note ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: app/build/outputs/apk/release/CopyNote-*.apk
+           subject-name: '${{ github.event.repository.name }} ${{ steps.release.outputs.new_release_git_tag }}'
+           subject-path: '${{ env.ANDROID_MODULE }}/build/outputs/apk/release/*.apk'

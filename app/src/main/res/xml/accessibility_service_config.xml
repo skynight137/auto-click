@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    AccessibilityService configuration for AutoClick.
+    canPerformGestures="true" is the critical flag — it grants dispatchGesture() permission;
+    it is entirely independent of accessibilityEventTypes below.
+
+    accessibilityEventTypes is narrowed to "typeWindowStateChanged" (a conventional minimal
+    non-empty value) rather than "typeAllMask": AutoClickService.onAccessibilityEvent() is a
+    no-op ("not needed") and never reads event data, so no event type is actually required —
+    but typeAllMask previously subscribed to every event type, including ones that can carry
+    on-screen text in the payload itself (e.g. TYPE_VIEW_TEXT_CHANGED), which is broader than
+    this app's stated "no screen-content reading" guarantee (see threat_model.md). Combined
+    with the explicit canRetrieveWindowContent="false" below (previously only the implicit
+    default), this codifies that guarantee in config rather than relying on an unused no-op.
+-->
+<accessibility-service
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/accessibility_service_description"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFlags="flagDefault"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="false"
+    android:notificationTimeout="100" />

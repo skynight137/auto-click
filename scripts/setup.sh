@@ -29,7 +29,7 @@ SKILL_REPOS=(
 #  "remotion-dev/skills"
 #  "skynight137/agent-skills"
 #  "spillwavesolutions/design-doc-mermaid" # "cathrynlavery/diagram-design"
-#  "github/awesome-copilot"
+  "github/awesome-copilot"
 #  "coreyhaines31/marketingskills"
 )
 
@@ -93,7 +93,7 @@ install_skill_repo() {
 
   step "Installing skills from $repository"
   mkdir -p "$stage"
-  printf '{"name":"copy-note-skill-stage","private":true}\n' > "$stage/package.json"
+  printf '{"name":"auto-click-skill-stage","private":true}\n' > "$stage/package.json"
   (
     cd "$stage"
     npx -y skills add "$repository" --agent codex --skill '*' --yes --copy
@@ -129,7 +129,7 @@ install_skills() {
   need_cmd rsync
   need_cmd rg
   mkdir -p "$SKILL_ROOT"
-  SKILL_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/copy-note-skills.XXXXXX")"
+  SKILL_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/auto-click-skills.XXXXXX")"
   trap 'rm -rf -- "${SKILL_STAGE:-}"' EXIT
 
   [[ "$SETUP_MAX_PARALLEL" =~ ^[1-9][0-9]*$ ]] \
@@ -375,16 +375,17 @@ cat <<SUMMARY
   ─────────────────────────────
   source $ENV_FILE
 
-  To generate or replace the release keystore (app/keystore.jks)
+  To generate or replace the release keystore
+  (ANDROID_MODULE/keystore.jks; defaults to app/keystore.jks)
   ─────────────────────────────
   Requires the KEYSTORE_PASSWORD, KEYSTORE_ENTRY_ALIAS, and
   KEYSTORE_ENTRY_PASSWORD secrets to already be set (see environment
   secrets). The script deletes any existing keystore before creating a new one:
 
-  ./scripts/generate-keystore.sh
+  bash .github/release-tooling/generate-keystore.sh
 
   For CI (.github/workflows/release.yml), also add a GitHub Actions repository
-  secret named KEYSTORE containing \`base64 -w0 app/keystore.jks\` — see
+  secret named KEYSTORE_B64 containing \`base64 -w0 "\${ANDROID_MODULE:-app}/keystore.jks"\` — see
   docs/releasing.md.
 
 

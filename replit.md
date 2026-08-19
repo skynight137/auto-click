@@ -1,4 +1,4 @@
-# Copy Note — Project Context
+# Auto Click - Project Context
 
 Short, implementation-focused context for working in this repository. Keep
 product behavior, requirements, release instructions, and contribution policy
@@ -6,66 +6,64 @@ in their canonical documents instead of duplicating them here.
 
 ## Canonical references
 
-- Product scope, behavior, privacy, requirements, build, and verification:
+- Product scope, permissions, requirements, build, and verification:
   [[README]]
 - Documentation index: [[docs/README]]
 - Release automation and signing: [[docs/releasing]]
 - Contribution workflow: [[CONTRIBUTING]]
 - Replit environment and workflows: [[.replit]]
 
-## Skill bootstrap
-
-[[scripts/setup.sh]] installs external skill repositories by owner under
-`.agents/skills/<owner>` and organizes the existing Replit trees under
-`.agents/skills/replit/skills` and `.agents/skills/replit/secondary_skills`.
-References in the copied Replit tree are normalized to those destinations;
-generated skill contents are intentionally excluded by [[.gitignore]].
-
 ## Stack
 
 - **Platform:** Android application, module [[app]]
 - **Language:** Kotlin; Gradle Kotlin DSL
 - **UI:** Jetpack Compose with Material 3
-- **State:** AndroidX Lifecycle `ViewModel` with Kotlin `StateFlow`
-- **Persistence:** app-private encrypted indexed storage through the account
-  repository; legacy plaintext database/YAML data is migrated once and YAML/CSV
-  remain explicit backup formats.
-- **Import/export:** YAML and CSV codecs using Kotlin serialization where
-  applicable; codec implementations live in
-  [[app/src/main/java/com/copynote/app/data]]
-- **System integration:** Android Storage Access Framework for user-selected
-  backup files and an Android clipboard gateway
-- **Updates:** GitHub Releases page opened for manual APK downloads
-- **Testing:** JVM unit tests under
-  [[app/src/test/java/com/copynote/app]]
+- **Application ID:** `com.autoclick.app`; debug ID is
+  `com.autoclick.app.debug`
+- **UI state:** Compose state with AndroidX lifecycle APIs where needed
+- **Automation:** Android `AccessibilityService` with
+  `dispatchGesture()`
+- **Overlay control:** foreground `FloatingButtonService` using the accessibility
+  overlay window token
+- **Preset storage:** local Android preferences with JSON import/export through
+  the Storage Access Framework
+- **Updates:** manual APK installation from GitHub Releases
+- **Testing:** the archived source currently contains no app test sources
 - **Dependency and plugin source of truth:** [[gradle/libs.versions.toml]]
 - **Module/build configuration:** [[settings.gradle.kts]] and
   [[app/build.gradle.kts]]
 
-Use [[README#Requirements|development requirements]] for the supported JDK,
-Android SDK, and tooling versions. Do not maintain a second version list here.
+Use [[README#Requirements|development requirements]] for supported JDK, Android
+SDK, and tooling versions. Do not maintain a second version list here.
 
 ## Project structure
 
 ```text
-CopyNote/
+AutoClick/
 ├── app/
 │   ├── src/main/
 │   │   ├── AndroidManifest.xml
-│   │   ├── java/com/copynote/app/
+│   │   ├── java/com/autoclick/app/
 │   │   │   ├── MainActivity.kt
-│   │   │   ├── model/
-│   │   │   ├── data/
-│   │   │   ├── ui/
-│   │   └── res/values/strings.xml
-│   ├── src/test/java/
+│   │   │   ├── MainApplication.kt
+│   │   │   ├── AutoClickService.kt
+│   │   │   ├── FloatingButtonService.kt
+│   │   │   ├── gesture and overlay helpers
+│   │   │   └── Compose screens and preset models
+│   │   └── res/
+│   │       ├── drawable*/
+│   │       ├── mipmap*/
+│   │       ├── values/
+│   │       └── xml/accessibility_service_config.xml
+│   ├── gradle.properties
 │   ├── build.gradle.kts
 │   └── proguard-rules.pro
+├── .github/
+│   ├── scripts/
+│   └── workflows/
+├── docs/
 ├── gradle/libs.versions.toml
 ├── scripts/
-│   ├── setup.sh
-│   └── generate-keystore.sh
-├── docs/
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── package.json
@@ -74,94 +72,76 @@ CopyNote/
 
 ### Where changes belong
 
-- **Domain model:** [[app/src/main/java/com/copynote/app/model/Entry.kt]]
-- **Local storage and document I/O:** [[app/src/main/java/com/copynote/app/data/AccountRepository.kt]],
-  [[app/src/main/java/com/copynote/app/data/SQLiteAccountRepository.kt]],
-  [[app/src/main/java/com/copynote/app/data/AccountDatabase.kt]], and the other
-  files in [[app/src/main/java/com/copynote/app/data]]
-- **Serialization formats:** [[app/src/main/java/com/copynote/app/data/YamlCodec.kt]]
-  and [[app/src/main/java/com/copynote/app/data/CsvCodec.kt]]
-- **Screen state, validation, persistence coordination, and clipboard actions:**
-  [[app/src/main/java/com/copynote/app/ui/EntryListViewModel.kt]]
-- **Compose rendering and user interaction:** [[app/src/main/java/com/copynote/app/ui/EntryListScreen.kt]]
-  and [[app/src/main/java/com/copynote/app/ui/EntryEditorDialog.kt]]
-- **Application composition root:** [[app/src/main/java/com/copynote/app/MainActivity.kt]]
-- **Release-page update action:** [[app/src/main/java/com/copynote/app/ui/EntryListScreen.kt]]
-- **Tests:** mirror the production package under
-  [[app/src/test/java/com/copynote/app]]
+- **Main UI and entry point:** [[app/src/main/java/com/autoclick/app/MainActivity.kt]]
+- **Application setup:** [[app/src/main/java/com/autoclick/app/MainApplication.kt]]
+- **Accessibility automation:** [[app/src/main/java/com/autoclick/app/AutoClickService.kt]]
+- **Floating controls:** [[app/src/main/java/com/autoclick/app/FloatingButtonService.kt]]
+- **Gesture models and timing:** [[app/src/main/java/com/autoclick/app/ClickModels.kt]],
+  [[app/src/main/java/com/autoclick/app/GestureRecorder.kt]], and
+  [[app/src/main/java/com/autoclick/app/TimingLogic.kt]]
+- **Preset persistence and JSON:** [[app/src/main/java/com/autoclick/app/Presets.kt]]
+- **Theme and personalization:** [[app/src/main/java/com/autoclick/app/Theme.kt]] and
+  [[app/src/main/java/com/autoclick/app/PersonalizationScreen.kt]]
+- **Accessibility configuration:** [[app/src/main/res/xml/accessibility_service_config.xml]]
+- **Release automation:** [[.releaserc.cjs]], [[.github/workflows/release.yml]],
+  and [[.github/release-tooling/prepare-release.sh]]
 
 ## Architecture decisions
 
-### 1. Local-first, offline storage
+### 1. Accessibility-driven automation
 
-Entries are owned by the device and persisted through an app-private encrypted
-SQLite account index. Existing plaintext database data is migrated through a
-temporary encrypted database, and legacy `entries.yml` data is migrated once
-and retained as a recovery source. There is intentionally no server, cloud
-account, or sync layer. YAML/CSV backup access happens only after an explicit
-user file picker action.
+`AutoClickService` is the only component that dispatches gestures. The Compose
+UI records and configures actions, while the service executes them after the
+user enables the Android accessibility setting.
 
-**Why:** privacy and reliable offline access are core product constraints.
-The user-facing security and recovery implications belong in
-[[README#Security and privacy|security and privacy]] and
-[[README#Troubleshooting local storage|storage troubleshooting]].
+**Why:** Android restricts programmatic touch dispatch to accessibility services
+and keeps the permission visible and user-controlled.
 
-### 2. Keep format codecs separate from storage orchestration
+### 2. Accessibility overlay for floating controls
 
-`AccountRepository` and `AccountDatabase` coordinate indexed local storage,
-while `EntryStore` and the user-selected document boundary handle backup I/O.
-`YamlCodec` and `CsvCodec` encode/decode entry lists independently of Android
-UI state. Adding a format should follow the existing `FileFormat` plus codec
-pattern and include round-trip tests.
+`FloatingButtonService` hosts the draggable button and control panel through the
+accessibility overlay window token. The app does not request
+`SYSTEM_ALERT_WINDOW`.
 
-**Why:** format parsing stays deterministic and testable, while Android
-`Context`, `Uri`, and file-provider concerns remain in the data boundary.
+**Why:** the active accessibility service already owns the appropriate overlay
+token, avoiding a separate draw-over-other-apps permission.
 
-### 3. ViewModel owns application state and side effects
+### 3. Keep screen-content access disabled
 
-`EntryListViewModel` exposes observable state and handles validation, ordering,
-CRUD transitions, asynchronous I/O, import/export, clipboard actions, and
-sanitized debug events. Compose functions render state and send user intents;
-they should not become a second persistence or business-logic layer.
+The accessibility XML sets `canRetrieveWindowContent` to `false` and narrows
+event subscriptions because Auto Click only needs gesture dispatch and
+window-state awareness.
 
-**Why:** the single-screen app remains easy to reason about, and stateful
-behavior can be tested without rendering Compose UI.
+**Why:** the app's automation capability does not require reading screen text or
+view contents.
 
-### 4. Depend on small interfaces at Android boundaries
+### 4. Keep preset data local and user-controlled
 
-Storage, clipboard behavior, and dispatchers are injected through narrow
-interfaces or constructor parameters. `MainActivity` remains a
-small composition root that installs the theme and entry-list screen.
+Presets are stored locally and can be explicitly exported or imported as JSON
+through Android's file picker. The app does not add a server, account, or sync
+layer.
 
-**Why:** Android APIs and asynchronous behavior can be replaced with test
-doubles, as demonstrated by the ViewModel and storage tests, without adding a
-dependency-injection framework for this small application.
+**Why:** automation configuration is useful offline and should not leave the
+device without an explicit user export.
 
-### 5. Treat clipboard handling as a platform capability, not domain state
-
-Copy operations live behind `ClipboardGateway`; the clipboard is never treated
-as durable application storage.
-
-**Why:** clipboard contents are controlled by Android and other apps, not by
-Copy Note's local entry store.
-
-### 6. Keep build and release policy declarative
+### 5. Keep build and release policy declarative
 
 Gradle configuration and dependency versions are Kotlin DSL plus the version
-catalog. Formatting, lint, tests, packaging, semantic-release, and signing are
-configured in the existing build/release files rather than encoded as agent
-conventions in this document.
+catalog. Formatting, lint, packaging, semantic-release, signing, and release
+metadata are configured in the existing build/release files.
 
-**Why:** one executable source of truth prevents the project context from
-drifting away from the build.
+**Why:** one executable source of truth prevents project context from drifting
+away from the build.
 
 ## Working rule for future changes
 
 1. Read the relevant canonical reference above before changing documented
    behavior.
-2. Preserve the model → data → ViewModel → Compose direction of dependencies.
-3. Add or update tests beside the layer whose behavior changed.
-4. Update this file only when stack, structure, or an architectural decision
+2. Keep gesture execution inside the accessibility-service boundary.
+3. Preserve the separation between Compose configuration UI, preset storage,
+   overlay controls, and gesture execution.
+4. Add tests alongside future behavior changes.
+5. Update this file only when stack, structure, or an architectural decision
    changes; link to other Markdown documents instead of copying their content.
 
 ## User preferences

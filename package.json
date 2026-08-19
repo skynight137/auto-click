@@ -1,5 +1,5 @@
 {
-  "name": "copy-note-release-tooling",
+  "name": "release-tooling",
   "private": true,
   "devDependencies": {
     "@cleyrop-org/semantic-release-backmerge": "^6.2.0",

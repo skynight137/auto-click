@@ -1,22 +1,94 @@
-<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <!-- Required to post the persistent "Auto Click is running" notification -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <!-- Required to run FloatingButtonService as a foreground service -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <!-- Lets us ask the user to exempt the app from battery optimization, so the
+       click loop and gesture dispatch keep running once another app is in front. -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 
-    <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Package-visibility declarations so AutoClickController can check whether an
+       OEM's autostart/background-app-lock settings screen exists on this device
+       before offering to open it (Settings → Apps → Autostart). No internet access
+       is involved — these are on-device settings activities. -->
+  <queries>
+    <package android:name="com.miui.securitycenter"/>
+    <package android:name="com.coloros.safecenter"/>
+    <package android:name="com.oppo.safe"/>
+    <package android:name="com.vivo.permissionmanager"/>
+    <package android:name="com.iqoo.secure"/>
+    <package android:name="com.huawei.systemmanager"/>
+    <package android:name="com.oneplus.security"/>
+    <package android:name="com.letv.android.letvsafe"/>
+    <package android:name="com.asus.mobilemanager"/>
+    <!-- Android 11+ package-visibility: without this, PackageManager.queryIntentActivities()
+         for ACTION_MAIN/CATEGORY_LAUNCHER silently returns only a small allow-listed subset
+         of installed apps, breaking the floating panel's "Open App" picker (AppPickerOverlay).
+         This is the standard, narrowly-scoped alternative to the QUERY_ALL_PACKAGES permission —
+         it only reveals which apps are launchable, not full package metadata. -->
+    <intent>
+      <action android:name="android.intent.action.MAIN"/>
+      <category android:name="android.intent.category.LAUNCHER"/>
+    </intent>
+  </queries>
 
-    <application
-        android:allowBackup="false"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
+  <application
+      android:name=".MainApplication"
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:allowBackup="false"
+      android:dataExtractionRules="@xml/data_extraction_rules"
+      android:theme="@style/AppTheme"
+      android:supportsRtl="true"
+      android:enableOnBackInvokedCallback="false">
+
+    <!--
+         AutoClick Accessibility Service — required for dispatchGesture().
+         The BIND_ACCESSIBILITY_SERVICE permission restricts binding to the Android OS only.
+    -->
+    <service
+        android:name=".AutoClickService"
         android:label="@string/app_name"
-        android:supportsRtl="true">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+        android:exported="true">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService"/>
+      </intent-filter>
+      <meta-data
+          android:name="android.accessibilityservice"
+          android:resource="@xml/accessibility_service_config"/>
+    </service>
 
+    <!--
+         Foreground service that shows a draggable floating button overlay while
+         a click loop is active. Its views are attached through AutoClickService's
+         accessibility-overlay window token (TYPE_ACCESSIBILITY_OVERLAY), so no
+         SYSTEM_ALERT_WINDOW / "Display over other apps" permission is needed.
+    -->
+    <service
+        android:name=".FloatingButtonService"
+        android:foregroundServiceType="specialUse"
+        android:exported="false">
+      <property
+          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+          android:value="Auto Click floating control button"/>
+    </service>
+
+    <activity
+        android:name=".MainActivity"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:theme="@style/AppTheme"
+        android:exported="true"
+        android:screenOrientation="portrait">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
 </manifest>

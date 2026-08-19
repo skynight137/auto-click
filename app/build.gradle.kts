@@ -37,11 +37,11 @@ dependencies {
 }
 
 android {
-    namespace = "com.copynote.app"
+    namespace = "com.autoclick.app"
     compileSdk = 37
 
     val releaseRepository =
-        providers.gradleProperty("release.repository").orElse("skynight137/copy-note").get().trim()
+        providers.gradleProperty("release.repository").orElse("skynight137/auto-click").get().trim()
     require(releaseRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
         "release.repository must use the OWNER/REPOSITORY format"
     }
@@ -51,7 +51,7 @@ android {
     val releasePageUrl = "$releaseRepositoryUrl/releases"
 
     defaultConfig {
-        applicationId = "com.copynote.app"
+        applicationId = "com.autoclick.app"
         minSdk = 26
         targetSdk = 37
         versionName = version.toString()

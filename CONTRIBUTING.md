@@ -1,6 +1,6 @@
 # Contribution guidelines
 
-This document describes how to contribute to Copy Note.
+This document describes how to contribute to Auto Click.
 
 ## How to contribute
 
@@ -11,4 +11,4 @@ This document describes how to contribute to Copy Note.
 4. Submit a pull request to the `dev` branch with tests and verification details.
 5. Maintainers will review the change before it is merged.
 
-Thank you for contributing to Copy Note.
+Thank you for contributing to Auto Click.
