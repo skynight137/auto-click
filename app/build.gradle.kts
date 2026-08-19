@@ -20,7 +20,6 @@ dependencies {
 
     implementation(libs.androidx.ktx)
     implementation(libs.runtime.ktx)
-    implementation(libs.splash.screen)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.sqlcipher)
@@ -28,7 +27,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.preview)
-    implementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
 

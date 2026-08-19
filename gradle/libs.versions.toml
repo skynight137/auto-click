@@ -10,7 +10,6 @@ ktx = "1.19.0"
 serialization = "1.11.0"
 json = "20240303"
 sqlite = "2.6.2"
-splash-screen = "1.2.0"
 sqlcipher = "4.17.0"
 # Explicit override: keep tooling aligned with the project's selected Compose compiler line.
 ui-tooling = "1.11.4"
@@ -20,7 +19,6 @@ viewmodel-lifecycle = "2.11.0"
 androidx-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "ktx" }
 runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "viewmodel-lifecycle" }
 lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "viewmodel-lifecycle" }
-splash-screen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splash-screen" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
 sqlcipher = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
 
