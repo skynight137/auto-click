@@ -36,6 +36,8 @@ command -v keytool >/dev/null 2>&1 ||
 require_env KEYSTORE_PASSWORD
 require_env KEYSTORE_ENTRY_ALIAS
 require_env KEYSTORE_ENTRY_PASSWORD
+[[ "${KEYSTORE_PASSWORD}" == "${KEYSTORE_ENTRY_PASSWORD}" ]] ||
+  fail "PKCS12 keystores require KEYSTORE_PASSWORD and KEYSTORE_ENTRY_PASSWORD to match"
 
 mkdir -p "$(dirname "${KEYSTORE_PATH}")"
 umask 077

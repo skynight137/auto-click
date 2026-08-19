@@ -90,6 +90,7 @@ android {
             val keystoreFile = file("keystore.jks")
             signingConfig =
                 signingConfigs.create("release") {
+                    storeType = "pkcs12"
                     storeFile = keystoreFile
                     storePassword = System.getenv("KEYSTORE_PASSWORD")
                     keyAlias = System.getenv("KEYSTORE_ENTRY_ALIAS")

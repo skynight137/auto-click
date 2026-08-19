@@ -23,10 +23,12 @@ main ──> stable release
 
 The release workflow uses:
 
-- `KEYSTORE_B64` — base64-encoded `app/keystore.jks`
+- `KEYSTORE_B64` — base64-encoded PKCS12 keystore stored at
+  `app/keystore.jks`
 - `KEYSTORE_PASSWORD` — Android keystore password
 - `KEYSTORE_ENTRY_ALIAS` — alias of the release key inside the keystore
-- `KEYSTORE_ENTRY_PASSWORD` — password of the release key entry
+- `KEYSTORE_ENTRY_PASSWORD` — password of the release key entry; for PKCS12,
+  it must match `KEYSTORE_PASSWORD`
 - `GPG_PRIVATE_KEY_B64` — base64-encoded ASCII-armored private key used to
   sign the APK
 - `GPG_PASSPHRASE` — passphrase for the GPG private key
