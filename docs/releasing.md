@@ -9,8 +9,8 @@ its own identity without changing the shared tooling.
 
 AutoClick remains the owner of its app-specific result: the default published
 manifest is `app-release.json`, its Android package IDs live in the Android
-module, and the app opens its configured GitHub Releases page rather than
-fetching that manifest.
+module, and the app's **Check for updates** action opens its configured GitHub
+Releases page rather than fetching that manifest.
 The `dev` branch publishes prereleases, while releases from `main` publish
 stable versions:
 
@@ -71,6 +71,12 @@ The app uses a deliberately simple update flow: **Open release page** opens
 GitHub Releases, where the user chooses an APK and follows Android's installer
 prompts. Release automation still publishes the APK, detached signature, and
 metadata for release tooling and distribution records.
+
+The main screen also provides an explicit **Export app log…** action. The
+resulting plain-text file contains bounded app-owned events and device/APK
+metadata only. It excludes preset contents and system-wide logcat, is not
+persisted between launches, and is written through Android's Storage Access
+Framework after the user chooses a destination.
 
 ## Configure release secrets
 

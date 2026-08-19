@@ -22,6 +22,8 @@ the user explicitly exports a preset file.
 - Choose system, light, or dark appearance and personalize the interface.
 - Detect common OEM background-start settings and provide battery/autostart
   guidance.
+- Export a bounded app-owned diagnostic log and open the GitHub Releases page for
+  manual updates.
 
 ## Permissions and privacy
 
@@ -38,6 +40,11 @@ access; OEM settings and launcher-app discovery are handled on-device.
 Preset JSON files exported through Android's file picker can contain tap
 coordinates, timing values, action types, and selected package names. Protect
 exported files if they contain sensitive workflow information.
+
+The optional app log export contains bounded app-owned events plus device and APK
+metadata. It does not include preset contents, tap coordinates, credentials, or
+system-wide logcat. Export is explicit and stays in memory until the user saves
+the text file through Android's file picker.
 
 ## Requirements
 
@@ -106,10 +113,10 @@ The release pipeline:
 3. Builds and signs `AutoClick-<version>.apk`.
 4. Publishes the APK, detached signature, and release metadata to GitHub.
 
-The current app does not contain an automatic updater. Users install updates
-manually from the Auto Click GitHub Releases page. `app-release.json` is
-published metadata for release tooling and distribution records; the app does
-not fetch or parse it.
+The app does not contain an automatic updater. The **Check for updates** action
+opens the Auto Click GitHub Releases page, where users choose an APK and install
+it manually. `app-release.json` is published metadata for release tooling and
+distribution records; the app does not fetch or parse it.
 
 Release builds require the configured Android signing keystore and release
 secrets. See [docs/releasing.md](docs/releasing.md) for the complete release
