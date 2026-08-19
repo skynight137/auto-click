@@ -40,10 +40,11 @@ require_env KEYSTORE_ENTRY_PASSWORD
 mkdir -p "$(dirname "${KEYSTORE_PATH}")"
 umask 077
 KEYSTORE_TEMP="$(mktemp "$(dirname "${KEYSTORE_PATH}")/.keystore.XXXXXX")"
+rm -f "${KEYSTORE_TEMP}"
 
 keytool -genkeypair \
   -keystore "${KEYSTORE_TEMP}" \
-  -storetype JKS \
+  -storetype PKCS12 \
   -alias "${KEYSTORE_ENTRY_ALIAS}" \
   -keyalg RSA \
   -keysize 2048 \
