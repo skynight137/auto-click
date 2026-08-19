@@ -2,9 +2,9 @@ package com.autoclick.app
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -170,7 +170,8 @@ fun AutoClickScreen(
     }
 
     val diagnosticsExportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
+            uri ->
             val text = pendingDiagnosticsExport
             pendingDiagnosticsExport = null
             if (uri == null || text == null) return@rememberLauncherForActivityResult
@@ -190,7 +191,8 @@ fun AutoClickScreen(
 
     fun exportDiagnostics() {
         diagnostics?.record(DiagnosticSeverity.INFO, "Diagnostic export requested")
-        val rendered = diagnostics?.render() ?: "Auto Click diagnostic export\nDiagnostics unavailable."
+        val rendered =
+            diagnostics?.render() ?: "Auto Click diagnostic export\nDiagnostics unavailable."
         pendingDiagnosticsExport = rendered
         val timestamp = Instant.now().toString().replace(Regex("[^0-9A-Za-z]"), "").take(15)
         diagnosticsExportLauncher.launch("autoclick-log-${timestamp}Z.txt")

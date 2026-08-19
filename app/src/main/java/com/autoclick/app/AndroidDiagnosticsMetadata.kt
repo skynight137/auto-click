@@ -15,8 +15,7 @@ object AndroidDiagnosticsMetadata {
             packageInfo?.let {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.longVersionCode
                 else it.versionCode.toLong()
-            }
-                ?: BuildConfig.VERSION_CODE.toLong()
+            } ?: BuildConfig.VERSION_CODE.toLong()
 
         return DiagnosticsMetadata(
             applicationId = BuildConfig.APPLICATION_ID,
