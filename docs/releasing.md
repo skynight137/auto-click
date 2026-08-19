@@ -304,7 +304,7 @@ No shared release script should contain the original clone's name.
 Run the repository-managed toolchain before opening a release pull request:
 
 ```bash
-source .bin/env.sh 2>/dev/null || true
+source .bin/env.sh
 ./gradlew :"${ANDROID_MODULE:-app}":testDebugUnitTest \
   :"${ANDROID_MODULE:-app}":compileDebugAndroidTestKotlin \
   :"${ANDROID_MODULE:-app}":assembleDebug

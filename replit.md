@@ -28,7 +28,8 @@ in their canonical documents instead of duplicating them here.
 - **Preset storage:** local Android preferences with JSON import/export through
   the Storage Access Framework
 - **Updates:** manual APK installation from GitHub Releases
-- **Testing:** the archived source currently contains no app test sources
+- **Testing:** JVM tests under
+  [[app/src/test/java/com/autoclick/app]]
 - **Dependency and plugin source of truth:** [[gradle/libs.versions.toml]]
 - **Module/build configuration:** [[settings.gradle.kts]] and
   [[app/build.gradle.kts]]
@@ -55,6 +56,8 @@ AutoClick/
 │   │       ├── mipmap*/
 │   │       ├── values/
 │   │       └── xml/accessibility_service_config.xml
+│   ├── src/test/java/com/autoclick/app/
+│   │   └── JVM tests for diagnostics, presets, overlays, and UI helpers
 │   ├── gradle.properties
 │   ├── build.gradle.kts
 │   └── proguard-rules.pro
@@ -140,7 +143,8 @@ away from the build.
 2. Keep gesture execution inside the accessibility-service boundary.
 3. Preserve the separation between Compose configuration UI, preset storage,
    overlay controls, and gesture execution.
-4. Add tests alongside future behavior changes.
+4. For source-only changes, run `:app:testDebugUnitTest`; use broader build
+   tasks when resources, dependencies, or packaging are affected.
 5. Update this file only when stack, structure, or an architectural decision
    changes; link to other Markdown documents instead of copying their content.
 

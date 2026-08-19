@@ -87,15 +87,22 @@ Development Gradle commands use the persistent daemon for faster repeat runs.
 
 ## Verification
 
-Run the available build checks and debug build together:
+For Kotlin/source-only changes, run the focused JVM test task:
 
 ```bash
 source .bin/env.sh
-./gradlew check :app:assembleDebug
+./gradlew :app:testDebugUnitTest
 ```
 
-The archived app source did not include automated Android or JVM test sources.
-Add tests alongside future behavior changes.
+The tests cover diagnostics, preset validation, overlay transactions, and other
+pure application logic. When a change affects Android resources, dependency
+resolution, or packaging, also run the relevant build task:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+Add or update tests alongside behavior changes.
 
 ## Releases
 
