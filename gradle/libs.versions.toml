@@ -10,7 +10,6 @@ ktx = "1.19.0"
 serialization = "1.11.0"
 json = "20240303"
 sqlite = "2.6.2"
-sqlcipher = "4.17.0"
 # Explicit override: keep tooling aligned with the project's selected Compose compiler line.
 ui-tooling = "1.11.4"
 viewmodel-lifecycle = "2.11.0"
@@ -18,9 +17,7 @@ viewmodel-lifecycle = "2.11.0"
 [libraries]
 androidx-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "ktx" }
 runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "viewmodel-lifecycle" }
-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "viewmodel-lifecycle" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
-sqlcipher = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
 
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose-bom" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
@@ -33,7 +30,6 @@ compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-mani
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 json = { group = "org.json", name = "json", version.ref = "json" }
-sqlite = { group = "androidx.sqlite", name = "sqlite", version.ref = "sqlite" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }

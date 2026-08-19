@@ -21,8 +21,6 @@ dependencies {
     implementation(libs.androidx.ktx)
     implementation(libs.runtime.ktx)
     implementation(libs.activity.compose)
-    implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.sqlcipher)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -32,7 +30,6 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
 
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.sqlite)
 }
 
 android {
