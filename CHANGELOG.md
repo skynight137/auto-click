@@ -1,3 +1,9 @@
+## [1.0.1-dev.1](https://github.com/skynight137/auto-click/compare/v1.0.0...v1.0.1-dev.1) (2026-08-19)
+
+### Bug Fixes
+
+* floating control panel ([1a2f33f](https://github.com/skynight137/auto-click/commit/1a2f33fd06462da9659bbba93d7f9056566369ad))
+
 ## 1.0.0 (2026-08-19)
 
 ### Bug Fixes
