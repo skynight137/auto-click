@@ -1,3 +1,16 @@
+## [1.1.0](https://github.com/skynight137/auto-click/compare/v1.0.0...v1.1.0) (2026-08-19)
+
+### Features
+
+* add bounded app diagnostics recorder ([90d26e7](https://github.com/skynight137/auto-click/commit/90d26e7b6f81afe64d9df67a97da83211a138f9d))
+* collect device and APK diagnostics ([cd4cb22](https://github.com/skynight137/auto-click/commit/cd4cb22df34f8236898978460f5b21129c9fcb6e))
+
+### Bug Fixes
+
+* floating control panel ([1a2f33f](https://github.com/skynight137/auto-click/commit/1a2f33fd06462da9659bbba93d7f9056566369ad))
+* **release:** align PKCS12 signing configuration ([d06c467](https://github.com/skynight137/auto-click/commit/d06c467abf52ace90149589f1ceb598bbc4d75b1))
+* resume loaded gestures from floating panel ([008ef5c](https://github.com/skynight137/auto-click/commit/008ef5c46fead6816dffd8b80cc860c35b588de3))
+
 ## [1.1.0-dev.2](https://github.com/skynight137/auto-click/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-08-19)
 
 ### Bug Fixes
