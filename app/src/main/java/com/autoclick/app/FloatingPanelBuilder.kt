@@ -75,7 +75,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // ── Pause / Resume toggle ──────────────────────────────────────────────
     // Sessions start paused (see AutoClickService.start()), so the panel
     // opens showing ▶ (tap to resume) in amber, not the running state.
-    pauseBtn = makeIconBtn("▶")
+    pauseBtn =
+        makeIconBtn("▶").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.PAUSE, isPaused = true)
+        }
     pauseBtn.setOnClickListener {
         val svc = AutoClickService.instance ?: return@setOnClickListener
         if (svc.isPaused()) {
@@ -90,6 +93,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
             svc.resume()
             isPausedUi = false
             pauseBtn.text = "⏸"
+            pauseBtn.applyPanelButtonDescription(
+                OverlaySettings.PanelButton.PAUSE,
+                isPaused = false,
+            )
             // Resuming: markers must stop intercepting touches so live
             // auto-taps reach the app underneath again.
             GestureOverlayManager.setTouchable(false)
@@ -97,6 +104,7 @@ internal fun FloatingButtonService.createFloatingPanel() {
             svc.pause()
             isPausedUi = true
             pauseBtn.text = "▶"
+            pauseBtn.applyPanelButtonDescription(OverlaySettings.PanelButton.PAUSE, isPaused = true)
             // Paused: safe to let markers accept touch for dragging/removal.
             GestureOverlayManager.setTouchable(true)
         }
@@ -107,22 +115,34 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // not the two controls needed to operate a session that's already set up.
 
     // ── Add tap ───────────────────────────────────────────────────────────
-    addBtn = makeIconBtn("+")
+    addBtn =
+        makeIconBtn("+").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.ADD, isPaused = true)
+        }
     addBtn.setOnClickListener { addTapFromOverlay() }
     collapsibleViews.add(addBtn)
 
     // ── Record a freehand-drawn gesture ─────────────────────────────────────
-    freehandBtn = makeIconBtn("✎")
+    freehandBtn =
+        makeIconBtn("✎").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.FREEHAND, isPaused = true)
+        }
     freehandBtn.setOnClickListener { startGestureRecording() }
     collapsibleViews.add(freehandBtn)
 
     // ── Record a pinch/zoom gesture ─────────────────────────────────────────
-    pinchBtn = makeIconBtn("🤏")
+    pinchBtn =
+        makeIconBtn("🤏").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.PINCH, isPaused = true)
+        }
     pinchBtn.setOnClickListener { startPinchRecording() }
     collapsibleViews.add(pinchBtn)
 
     // ── Remove last gesture ───────────────────────────────────────────────
-    removeBtn = makeIconBtn("−")
+    removeBtn =
+        makeIconBtn("−").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.REMOVE, isPaused = true)
+        }
     removeBtn.setOnClickListener { removeLastGestureFromOverlay() }
     collapsibleViews.add(removeBtn)
 
@@ -132,7 +152,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // the running click thread — auto-tapping keeps going in the
     // background whether markers are shown or hidden. The Toast below
     // makes that explicit to the user in the moment they tap it.
-    eyeBtn = makeIconBtn(if (areGesturesVisible) "👁" else "🚫")
+    eyeBtn =
+        makeIconBtn(if (areGesturesVisible) "👁" else "🚫").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.EYE, isPaused = true)
+        }
     eyeBtn.setOnClickListener {
         areGesturesVisible = !areGesturesVisible
         eyeBtn.text = if (areGesturesVisible) "👁" else "🚫"
@@ -153,7 +176,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // they're currently tapping in. Selecting one hot-swaps the running
     // session's gestures/timing via AutoClickService.switchConfig() — see
     // selectPreset() in PresetPopup.kt.
-    presetsBtn = makeIconBtn("⇄")
+    presetsBtn =
+        makeIconBtn("⇄").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.PRESETS, isPaused = true)
+        }
     presetsBtn.setOnClickListener { togglePresetPopup() }
     collapsibleViews.add(presetsBtn)
 
@@ -162,21 +188,33 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // sequence rather than firing the action immediately — see
     // addNavStepFromOverlay(). The action itself only runs when the click
     // loop reaches that step during playback (via performGlobalAction()).
-    backBtn = makeIconBtn("←")
+    backBtn =
+        makeIconBtn("←").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.BACK, isPaused = true)
+        }
     backBtn.setOnClickListener { addNavStepFromOverlay("back") }
     collapsibleViews.add(backBtn)
 
-    homeBtn = makeIconBtn("⌂")
+    homeBtn =
+        makeIconBtn("⌂").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.HOME, isPaused = true)
+        }
     homeBtn.setOnClickListener { addNavStepFromOverlay("home") }
     collapsibleViews.add(homeBtn)
 
-    notificationsBtn = makeIconBtn("🔔")
+    notificationsBtn =
+        makeIconBtn("🔔").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.NOTIFICATIONS, isPaused = true)
+        }
     notificationsBtn.setOnClickListener { addNavStepFromOverlay("notifications") }
     collapsibleViews.add(notificationsBtn)
 
     // Opens the system Recents / task-switcher screen (GLOBAL_ACTION_RECENTS)
     // as a sequence step, so a session can hop to another already-open app.
-    recentsBtn = makeIconBtn("☰")
+    recentsBtn =
+        makeIconBtn("☰").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.RECENTS, isPaused = true)
+        }
     recentsBtn.setOnClickListener { addNavStepFromOverlay("recents") }
     collapsibleViews.add(recentsBtn)
 
@@ -186,7 +224,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // step targeting that app's package into the sequence — the building
     // block for a cycle like "Tap, Tap, Select App (Chrome), Home, Select
     // App (Gallery)".
-    openAppBtn = makeIconBtn("📱")
+    openAppBtn =
+        makeIconBtn("📱").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.OPEN_APP, isPaused = true)
+        }
     openAppBtn.setOnClickListener { showAppPicker() }
     collapsibleViews.add(openAppBtn)
 
@@ -194,7 +235,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // AutoClickService.stop() deterministically invokes the session's
     // onStop, which stops this service itself — no need to also call
     // stopSelf() here.
-    stopBtn = makeIconBtn("✕")
+    stopBtn =
+        makeIconBtn("✕").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.STOP, isPaused = false)
+        }
     stopBtn.setOnClickListener {
         AutoClickService.instance?.stop()
     }
@@ -202,7 +246,10 @@ internal fun FloatingButtonService.createFloatingPanel() {
     // always be one tap away, collapsed or not.
 
     // ── Collapse / expand chevron ──────────────────────────────────────────
-    collapseBtn = makeIconBtn("∧")
+    collapseBtn =
+        makeIconBtn("∧").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.COLLAPSE, isPaused = true)
+        }
     collapseBtn.setOnClickListener {
         isCollapsed = !isCollapsed
         collapseBtn.text = if (isCollapsed) "∨" else "∧"
@@ -224,6 +271,7 @@ internal fun FloatingButtonService.createFloatingPanel() {
         stopSelf()
         return
     }
+    Toast.makeText(this, "Ready — tap ▶ to start automatic clicking", Toast.LENGTH_LONG).show()
 }
 
 /**
