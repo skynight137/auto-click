@@ -1,3 +1,10 @@
+## [1.1.0-dev.1](https://github.com/skynight137/auto-click/compare/v1.0.1-dev.1...v1.1.0-dev.1) (2026-08-19)
+
+### Features
+
+* add bounded app diagnostics recorder ([90d26e7](https://github.com/skynight137/auto-click/commit/90d26e7b6f81afe64d9df67a97da83211a138f9d))
+* collect device and APK diagnostics ([cd4cb22](https://github.com/skynight137/auto-click/commit/cd4cb22df34f8236898978460f5b21129c9fcb6e))
+
 ## [1.0.1-dev.1](https://github.com/skynight137/auto-click/compare/v1.0.0...v1.0.1-dev.1) (2026-08-19)
 
 ### Bug Fixes
