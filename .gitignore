@@ -144,6 +144,3 @@ attached_assets/
 # Local linked worktrees
 .worktrees/
 
-# Agent planning artifacts
-/.superpowers/
-/docs/superpowers/
