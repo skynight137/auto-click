@@ -1,3 +1,9 @@
+## [1.1.0-dev.2](https://github.com/skynight137/auto-click/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-08-19)
+
+### Bug Fixes
+
+* resume loaded gestures from floating panel ([008ef5c](https://github.com/skynight137/auto-click/commit/008ef5c46fead6816dffd8b80cc860c35b588de3))
+
 ## [1.1.0-dev.1](https://github.com/skynight137/auto-click/compare/v1.0.1-dev.1...v1.1.0-dev.1) (2026-08-19)
 
 ### Features
