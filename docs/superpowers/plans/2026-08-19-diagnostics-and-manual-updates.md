@@ -35,7 +35,7 @@
   exposes `record(severity: DiagnosticSeverity, message: String)` and
   `render(): String`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Cover these observable behaviors with literal expected values:
 
@@ -89,7 +89,7 @@ Also add focused tests for:
 - blank metadata and a null-like ABI fixture being rendered as `unknown`;
 - an empty event buffer still rendering the metadata section.
 
-- [ ] **Step 2: Run the focused test and verify a correct failure**
+- [x] **Step 2: Run the focused test and verify a correct failure**
 
 Run:
 
@@ -102,7 +102,7 @@ Expected: compilation/test failure because `Diagnostics.kt` and its contract do
 not exist yet. Fix only test syntax or setup errors if needed; do not add
 production behavior before the intended failure.
 
-- [ ] **Step 3: Commit the red tests**
+- [x] **Step 3: Commit the red tests**
 
 ```bash
 git add app/src/test/java/com/autoclick/app/DiagnosticsTest.kt
@@ -122,27 +122,27 @@ git commit -m "test: define diagnostics export contract"
   length, and evicts oldest events under a synchronized lock.
 - `AppDiagnostics.render` produces the plain-text export format from the spec.
 
-- [ ] **Step 1: Implement only the behavior required by the red tests**
+- [x] **Step 1: Implement only the behavior required by the red tests**
 
 Use a synchronized mutable list internally. Normalize metadata and messages
 with one shared bounded single-line helper. Redact `http` and `https` URLs by
 parsing each URL and rebuilding only scheme, authority, and path; if parsing
 fails, replace the URL with `[redacted-url]`. Do not include preset data.
 
-- [ ] **Step 2: Run the focused tests and verify they pass**
+- [x] **Step 2: Run the focused tests and verify they pass**
 
 ```bash
 source .bin/env.sh
 ./gradlew :app:testDebugUnitTest --tests com.autoclick.app.DiagnosticsTest
 ```
 
-- [ ] **Step 3: Run the complete JVM test suite**
+- [x] **Step 3: Run the complete JVM test suite**
 
 ```bash
 ./gradlew :app:testDebugUnitTest
 ```
 
-- [ ] **Step 4: Commit the working diagnostics slice**
+- [x] **Step 4: Commit the working diagnostics slice**
 
 ```bash
 git add app/src/main/java/com/autoclick/app/Diagnostics.kt \
@@ -164,26 +164,26 @@ git commit -m "feat: add bounded app diagnostics recorder"
 - `MainApplication` owns one `val diagnostics` instance for the process and
   records a bounded startup event.
 
-- [ ] **Step 1: Add null-safe Android metadata collection**
+- [x] **Step 1: Add null-safe Android metadata collection**
 
 Read package version information from `PackageManager`, use `Build.VERSION`,
 `Build.MANUFACTURER`, `Build.MODEL`, and `Build.SUPPORTED_ABIS`, and convert
 unavailable/blank values to `unknown`. Use the generated `BuildConfig` fields
 for application ID, version name, and release channel where appropriate.
 
-- [ ] **Step 2: Wire `MainApplication.diagnostics`**
+- [x] **Step 2: Wire `MainApplication.diagnostics`**
 
 Create the recorder in `onCreate` after `super.onCreate()`. Keep collection
 failures isolated so application startup and ordinary Compose construction do
 not depend on optional diagnostic data.
 
-- [ ] **Step 3: Run tests and compile the Android source**
+- [x] **Step 3: Run tests and compile the Android source**
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:compileDebugKotlin
 ```
 
-- [ ] **Step 4: Review the diff and commit**
+- [x] **Step 4: Review the diff and commit**
 
 ```bash
 git diff --check
@@ -209,33 +209,33 @@ git commit -m "feat: collect device and APK diagnostics"
 - The update button launches `Intent.ACTION_VIEW` for
   `Uri.parse(BuildConfig.RELEASE_PAGE_URL)`.
 
-- [ ] **Step 1: Add a collapsed Developer tools section**
+- [x] **Step 1: Add a collapsed Developer tools section**
 
 Place it after the permissions section and before presets. Add accessible
 `TextButton` actions labeled `Export app log…` and `Check for updates`, plus
 short explanatory text that the release page is where the user manually
 chooses an APK.
 
-- [ ] **Step 2: Connect export state to SAF**
+- [x] **Step 2: Connect export state to SAF**
 
 Hold the rendered diagnostics text while the picker is open. On a non-null URI,
 write UTF-8 text and report success through `statusMsg`; on a null URI do
 nothing; on write failure report a bounded user-readable error and record the
 failure event.
 
-- [ ] **Step 3: Connect update navigation**
+- [x] **Step 3: Connect update navigation**
 
 Record the attempted update check and call `startActivity` with the configured
 release-page URI. Catch `ActivityNotFoundException` (and the narrow runtime
 failure needed for malformed handlers) and report the failure without crashing.
 
-- [ ] **Step 4: Run JVM tests and Android compile**
+- [x] **Step 4: Run JVM tests and Android compile**
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-- [ ] **Step 5: Commit the end-to-end UI slice**
+- [x] **Step 5: Commit the end-to-end UI slice**
 
 ```bash
 git diff --check
@@ -252,20 +252,20 @@ git commit -m "feat: add diagnostics export and update check actions"
 - Modify: `replit.md` only if the stack, structure, or architecture references
   materially changed
 
-- [ ] **Step 1: Document user-visible behavior**
+- [x] **Step 1: Document user-visible behavior**
 
 Add the two actions to the feature list and explain that exported logs contain
 bounded app-owned events plus device/APK metadata, not preset contents or
 system-wide logcat. Explain that update checking opens GitHub Releases and
 manual APK installation remains the user's action.
 
-- [ ] **Step 2: Reconcile all release statements**
+- [x] **Step 2: Reconcile all release statements**
 
 Replace only statements that say the app has no update action; keep statements
 that say it does not fetch or parse `app-release.json`. Ensure release-page URL
 derivation remains documented as the existing `BuildConfig` source.
 
-- [ ] **Step 3: Run formatting and repository checks**
+- [x] **Step 3: Run formatting and repository checks**
 
 ```bash
 source .bin/env.sh
@@ -273,7 +273,7 @@ source .bin/env.sh
 git diff --check
 ```
 
-- [ ] **Step 4: Commit documentation**
+- [x] **Step 4: Commit documentation**
 
 ```bash
 git add README.md docs/releasing.md replit.md
@@ -282,14 +282,14 @@ git commit -m "docs: describe diagnostics export and update checks"
 
 ### Task 6: Final verification and handoff
 
-- [ ] **Step 1: Run the complete local verification gate**
+- [x] **Step 1: Run the complete local verification gate**
 
 ```bash
 source .bin/env.sh
 ./gradlew check :app:assembleDebug
 ```
 
-- [ ] **Step 2: Inspect final status and commit history**
+- [x] **Step 2: Inspect final status and commit history**
 
 ```bash
 git diff --check
@@ -300,7 +300,7 @@ git log --oneline -6
 Expected: no uncommitted changes, all requested slices committed, and no
 secret-bearing or ignored build output staged.
 
-- [ ] **Step 3: Restart the configured workflow if the project exposes one**
+- [x] **Step 3: Restart the configured workflow if the project exposes one**
 
 Use the existing workflow only; do not create a duplicate service. Refresh
 workflow logs and confirm there are no new startup errors.
