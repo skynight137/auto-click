@@ -1,6 +1,8 @@
 package com.autoclick.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Activity
@@ -134,6 +137,8 @@ fun AutoClickScreen(
     var renameText by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<ClickPreset?>(null) }
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
+    var pendingDiagnosticsExport by remember { mutableStateOf<String?>(null) }
+    val diagnostics = (activity.application as? MainApplication)?.diagnostics
 
     val exportLauncher =
         rememberLauncherForActivityResult(
@@ -162,6 +167,50 @@ fun AutoClickScreen(
         }
         pendingExportJson = PresetStore.toJsonString(presets)
         exportLauncher.launch("autoclick-presets.json")
+    }
+
+    val diagnosticsExportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
+            uri ->
+            val text = pendingDiagnosticsExport
+            pendingDiagnosticsExport = null
+            if (uri == null || text == null) return@rememberLauncherForActivityResult
+            try {
+                activity.contentResolver.openOutputStream(uri)?.use {
+                    it.write(text.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("No output stream")
+                statusMsg = "App log exported."
+            } catch (_: Exception) {
+                diagnostics?.record(
+                    DiagnosticSeverity.ERROR,
+                    "Could not write diagnostic export",
+                )
+                statusMsg = "Export failed — the app log could not be saved."
+            }
+        }
+
+    fun exportDiagnostics() {
+        diagnostics?.record(DiagnosticSeverity.INFO, "Diagnostic export requested")
+        val rendered =
+            diagnostics?.render() ?: "Auto Click diagnostic export\nDiagnostics unavailable."
+        pendingDiagnosticsExport = rendered
+        val timestamp = Instant.now().toString().replace(Regex("[^0-9A-Za-z]"), "").take(15)
+        diagnosticsExportLauncher.launch("autoclick-log-${timestamp}Z.txt")
+    }
+
+    fun openReleasePage() {
+        diagnostics?.record(DiagnosticSeverity.INFO, "Update check requested")
+        try {
+            activity.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.RELEASE_PAGE_URL))
+            )
+        } catch (_: ActivityNotFoundException) {
+            diagnostics?.record(DiagnosticSeverity.ERROR, "Could not open release page")
+            statusMsg = "Update check failed — the release page could not be opened."
+        } catch (_: RuntimeException) {
+            diagnostics?.record(DiagnosticSeverity.ERROR, "Could not open release page")
+            statusMsg = "Update check failed — the release page could not be opened."
+        }
     }
 
     val importLauncher =
@@ -196,6 +245,7 @@ fun AutoClickScreen(
     var executionExpanded by remember { mutableStateOf(true) }
     var timingExpanded by remember { mutableStateOf(false) }
     var antiDetectionExpanded by remember { mutableStateOf(false) }
+    var developerToolsExpanded by remember { mutableStateOf(false) }
 
     fun applyPreset(preset: ClickPreset) {
         defaultGestures.clear()
@@ -413,6 +463,58 @@ fun AutoClickScreen(
                         lineHeight = 15.sp,
                     )
                 }
+            }
+
+            // ── Developer tools ───────────────────────────────────────────────
+            CollapsibleSection(
+                title = "Developer tools",
+                subtitle = "Export app-owned diagnostics or open the release page",
+                icon = "⚙",
+                iconBubble = colors.iconBubbleBlue,
+                badge = "Optional",
+                expanded = developerToolsExpanded,
+                onToggle = { developerToolsExpanded = !developerToolsExpanded },
+                colors = colors,
+            ) {
+                Text(
+                    "Logs include bounded app events and device/APK details only. They do not include preset contents or system-wide logcat.",
+                    color = colors.textSecondary,
+                    style = CupertinoType.footnote,
+                    lineHeight = 15.sp,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TextButton(
+                        onClick = { exportDiagnostics() },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            "Export app log…",
+                            color = colors.accentBlue,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    TextButton(
+                        onClick = { openReleasePage() },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            "Check for updates",
+                            color = colors.accentBlue,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                Text(
+                    "The release page is where you manually choose and install an APK.",
+                    color = colors.textMuted,
+                    style = CupertinoType.footnote,
+                    lineHeight = 15.sp,
+                )
             }
 
             // ── Presets ───────────────────────────────────────────────────────

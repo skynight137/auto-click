@@ -36,14 +36,17 @@ command -v keytool >/dev/null 2>&1 ||
 require_env KEYSTORE_PASSWORD
 require_env KEYSTORE_ENTRY_ALIAS
 require_env KEYSTORE_ENTRY_PASSWORD
+[[ "${KEYSTORE_PASSWORD}" == "${KEYSTORE_ENTRY_PASSWORD}" ]] ||
+  fail "PKCS12 keystores require KEYSTORE_PASSWORD and KEYSTORE_ENTRY_PASSWORD to match"
 
 mkdir -p "$(dirname "${KEYSTORE_PATH}")"
 umask 077
 KEYSTORE_TEMP="$(mktemp "$(dirname "${KEYSTORE_PATH}")/.keystore.XXXXXX")"
+rm -f "${KEYSTORE_TEMP}"
 
 keytool -genkeypair \
   -keystore "${KEYSTORE_TEMP}" \
-  -storetype JKS \
+  -storetype PKCS12 \
   -alias "${KEYSTORE_ENTRY_ALIAS}" \
   -keyalg RSA \
   -keysize 2048 \

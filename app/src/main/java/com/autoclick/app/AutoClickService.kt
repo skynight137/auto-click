@@ -754,6 +754,9 @@ class AutoClickService : AccessibilityService() {
 
     fun isPaused() = paused
 
+    /** Returns whether the active session has gestures ready to dispatch. */
+    fun hasGestures(): Boolean = liveGestures.isNotEmpty()
+
     // Navigation actions (Back / Home / Notification shade / Recents) —
     // navigateBack/navigateHome/openNotifications/openRecents — moved to
     // AutoClickNavigationActions.kt as extension functions on this class;

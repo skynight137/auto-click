@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.spotless)
     signing
@@ -20,20 +19,12 @@ dependencies {
 
     implementation(libs.androidx.ktx)
     implementation(libs.runtime.ktx)
-    implementation(libs.splash.screen)
     implementation(libs.activity.compose)
-    implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.sqlcipher)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
-    implementation(libs.compose.ui.preview)
-    implementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons.extended)
-
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.sqlite)
 }
 
 android {
@@ -99,6 +90,7 @@ android {
             val keystoreFile = file("keystore.jks")
             signingConfig =
                 signingConfigs.create("release") {
+                    storeType = "pkcs12"
                     storeFile = keystoreFile
                     storePassword = System.getenv("KEYSTORE_PASSWORD")
                     keyAlias = System.getenv("KEYSTORE_ENTRY_ALIAS")

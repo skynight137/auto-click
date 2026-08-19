@@ -9,8 +9,8 @@ its own identity without changing the shared tooling.
 
 AutoClick remains the owner of its app-specific result: the default published
 manifest is `app-release.json`, its Android package IDs live in the Android
-module, and the app opens its configured GitHub Releases page rather than
-fetching that manifest.
+module, and the app's **Check for updates** action opens its configured GitHub
+Releases page rather than fetching that manifest.
 The `dev` branch publishes prereleases, while releases from `main` publish
 stable versions:
 
@@ -23,10 +23,12 @@ main ──> stable release
 
 The release workflow uses:
 
-- `KEYSTORE_B64` — base64-encoded `app/keystore.jks`
+- `KEYSTORE_B64` — base64-encoded PKCS12 keystore stored at
+  `app/keystore.jks`
 - `KEYSTORE_PASSWORD` — Android keystore password
 - `KEYSTORE_ENTRY_ALIAS` — alias of the release key inside the keystore
-- `KEYSTORE_ENTRY_PASSWORD` — password of the release key entry
+- `KEYSTORE_ENTRY_PASSWORD` — password of the release key entry; for PKCS12,
+  it must match `KEYSTORE_PASSWORD`
 - `GPG_PRIVATE_KEY_B64` — base64-encoded ASCII-armored private key used to
   sign the APK
 - `GPG_PASSPHRASE` — passphrase for the GPG private key
@@ -71,6 +73,12 @@ The app uses a deliberately simple update flow: **Open release page** opens
 GitHub Releases, where the user chooses an APK and follows Android's installer
 prompts. Release automation still publishes the APK, detached signature, and
 metadata for release tooling and distribution records.
+
+The main screen also provides an explicit **Export app log…** action. The
+resulting plain-text file contains bounded app-owned events and device/APK
+metadata only. It excludes preset contents and system-wide logcat, is not
+persisted between launches, and is written through Android's Storage Access
+Framework after the user chooses a destination.
 
 ## Configure release secrets
 
@@ -298,7 +306,7 @@ No shared release script should contain the original clone's name.
 Run the repository-managed toolchain before opening a release pull request:
 
 ```bash
-source .bin/env.sh 2>/dev/null || true
+source .bin/env.sh
 ./gradlew :"${ANDROID_MODULE:-app}":testDebugUnitTest \
   :"${ANDROID_MODULE:-app}":compileDebugAndroidTestKotlin \
   :"${ANDROID_MODULE:-app}":assembleDebug

@@ -69,8 +69,7 @@ internal fun sleepRespectingDeadlineImpl(
 ): Boolean {
     var remaining = totalMs
     while (remaining > 0) {
-        if (!isRunning()) return false
-        if (isDeadlineExceeded()) return false
+        if (!isRunning() || isDeadlineExceeded()) return false
         val chunk = minOf(chunkMs, remaining)
         sleepChunk(chunk)
         remaining -= chunk

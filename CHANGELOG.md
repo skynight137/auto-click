@@ -1,3 +1,22 @@
+## [1.1.0-dev.2](https://github.com/skynight137/auto-click/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-08-19)
+
+### Bug Fixes
+
+* resume loaded gestures from floating panel ([008ef5c](https://github.com/skynight137/auto-click/commit/008ef5c46fead6816dffd8b80cc860c35b588de3))
+
+## [1.1.0-dev.1](https://github.com/skynight137/auto-click/compare/v1.0.1-dev.1...v1.1.0-dev.1) (2026-08-19)
+
+### Features
+
+* add bounded app diagnostics recorder ([90d26e7](https://github.com/skynight137/auto-click/commit/90d26e7b6f81afe64d9df67a97da83211a138f9d))
+* collect device and APK diagnostics ([cd4cb22](https://github.com/skynight137/auto-click/commit/cd4cb22df34f8236898978460f5b21129c9fcb6e))
+
+## [1.0.1-dev.1](https://github.com/skynight137/auto-click/compare/v1.0.0...v1.0.1-dev.1) (2026-08-19)
+
+### Bug Fixes
+
+* floating control panel ([1a2f33f](https://github.com/skynight137/auto-click/commit/1a2f33fd06462da9659bbba93d7f9056566369ad))
+
 ## 1.0.0 (2026-08-19)
 
 ### Bug Fixes

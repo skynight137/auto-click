@@ -119,6 +119,42 @@ internal fun FloatingButtonService.makeIconBtn(label: String): TextView {
     }
 }
 
+/**
+ * Human-readable action text for the compact icon buttons. The panel remains visually compact, but
+ * long-press tooltips and accessibility services can now distinguish setup actions from playback
+ * controls.
+ */
+internal fun panelButtonDescription(
+    button: OverlaySettings.PanelButton,
+    isPaused: Boolean,
+): String =
+    when (button) {
+        OverlaySettings.PanelButton.PAUSE ->
+            if (isPaused) "Start automatic clicking" else "Pause automatic clicking"
+        OverlaySettings.PanelButton.ADD -> "Add tap step (does not run yet)"
+        OverlaySettings.PanelButton.FREEHAND -> "Record freehand step"
+        OverlaySettings.PanelButton.PINCH -> "Record pinch step"
+        OverlaySettings.PanelButton.REMOVE -> "Remove last step"
+        OverlaySettings.PanelButton.EYE -> "Show or hide gesture markers"
+        OverlaySettings.PanelButton.PRESETS -> "Switch setup"
+        OverlaySettings.PanelButton.BACK -> "Add Back step"
+        OverlaySettings.PanelButton.HOME -> "Add Home step"
+        OverlaySettings.PanelButton.NOTIFICATIONS -> "Add Notifications step"
+        OverlaySettings.PanelButton.RECENTS -> "Add Recents step"
+        OverlaySettings.PanelButton.OPEN_APP -> "Add Open App step"
+        OverlaySettings.PanelButton.STOP -> "Stop automatic clicking"
+        OverlaySettings.PanelButton.COLLAPSE -> "Collapse or expand controls"
+    }
+
+internal fun TextView.applyPanelButtonDescription(
+    button: OverlaySettings.PanelButton,
+    isPaused: Boolean,
+) {
+    val description = panelButtonDescription(button, isPaused)
+    contentDescription = description
+    tooltipText = description
+}
+
 internal fun FloatingButtonService.makeDivider(
     color: Int = OverlayPalette.PANEL_DIVIDER_LIGHT.toInt()
 ): View =
