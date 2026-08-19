@@ -131,6 +131,31 @@ class AutoClickServiceOverlayTest {
     }
 
     @Test
+    fun loadedGestureIsEligibleForResumeWithoutAnOverlayMarker() {
+        val savedTap = ClickGesture(id = "saved-tap", x = 10f, y = 20f, type = "tap")
+        val config =
+            ClickConfig(
+                gestures = listOf(savedTap),
+                actionDelayMs = 0L,
+                holdDurationMs = 0L,
+                executionMode = "forever",
+                loopCount = 0,
+                loopDelayMs = 0L,
+                stopAfterMs = 0L,
+                antiDetection = false,
+                jitterIntervalMs = 0L,
+                jitterDurationMs = 0L,
+                jitterRadiusPx = 0f,
+                onStop = {},
+            )
+
+        assertTrue(service.start(config))
+        assertTrue(service.isPaused())
+        assertEquals(listOf(savedTap), service.getGestures())
+        assertTrue(service.hasGestures())
+    }
+
+    @Test
     fun successfulOverlayAttachTracksTheView() {
         val view = TextView(context)
         val params = overlayParams()

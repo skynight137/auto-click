@@ -86,7 +86,7 @@ internal fun FloatingButtonService.createFloatingPanel() {
             // allowed to run — resuming with an empty gesture set would
             // otherwise just spin the click loop waiting for one to be
             // added while "running", which is confusing and unsafe.
-            if (GestureOverlayManager.count() == 0) {
+            if (!svc.hasGestures()) {
                 Toast.makeText(this, "Gesture empty", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }

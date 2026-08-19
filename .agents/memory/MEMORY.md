@@ -11,3 +11,4 @@
 - [Quick access navigation](quick-access-navigation.md) — opening a pinned account clears search but preserves the ordered main list and moves only the scroll target.
 - [Strict JSON import fields](strict-json-import-fields.md) — reject malformed present values; optional JSON helpers must not silently replace them with defaults.
 - [Android instrumentation service seams](android-instrumentation-service-seams.md) — use package-visible state seams; framework lifecycle callbacks may be protected.
+- [Overlay state boundary](overlay-state-boundary.md) — service gesture state is authoritative; marker count can be zero for a runnable loaded setup.
