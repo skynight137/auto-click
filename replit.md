@@ -29,7 +29,8 @@ in their canonical documents instead of duplicating them here.
   the Storage Access Framework
 - **Updates:** manual APK installation from GitHub Releases
 - **Testing:** JVM tests under
-  [[app/src/test/java/com/autoclick/app]]
+  [[app/src/test/java/com/autoclick/app]], plus Android instrumentation tests
+  under [[app/src/androidTest/java/com/autoclick/app]]
 - **Dependency and plugin source of truth:** [[gradle/libs.versions.toml]]
 - **Module/build configuration:** [[settings.gradle.kts]] and
   [[app/build.gradle.kts]]
@@ -57,7 +58,9 @@ AutoClick/
 │   │       ├── values/
 │   │       └── xml/accessibility_service_config.xml
 │   ├── src/test/java/com/autoclick/app/
-│   │   └── JVM tests for diagnostics, presets, overlays, and UI helpers
+│   │   └── JVM tests for diagnostics, presets, and UI helpers
+│   ├── src/androidTest/java/com/autoclick/app/
+│   │   └── instrumentation tests for accessibility-service overlays
 │   ├── gradle.properties
 │   ├── build.gradle.kts
 │   └── proguard-rules.pro
@@ -83,6 +86,8 @@ AutoClick/
   [[app/src/main/java/com/autoclick/app/GestureRecorder.kt]], and
   [[app/src/main/java/com/autoclick/app/TimingLogic.kt]]
 - **Preset persistence and JSON:** [[app/src/main/java/com/autoclick/app/Presets.kt]]
+- **Diagnostics and metadata:** [[app/src/main/java/com/autoclick/app/Diagnostics.kt]]
+  and [[app/src/main/java/com/autoclick/app/AndroidDiagnosticsMetadata.kt]]
 - **Theme and personalization:** [[app/src/main/java/com/autoclick/app/Theme.kt]] and
   [[app/src/main/java/com/autoclick/app/PersonalizationScreen.kt]]
 - **Accessibility configuration:** [[app/src/main/res/xml/accessibility_service_config.xml]]
