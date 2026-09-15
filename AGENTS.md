@@ -29,11 +29,11 @@ in their canonical documents instead of duplicating them here.
   the Storage Access Framework
 - **Updates:** manual APK installation from GitHub Releases
 - **Testing:** JVM tests under
-  [[app/src/test/java/com/autoclick/app]], plus Android instrumentation tests
-  under [[app/src/androidTest/java/com/autoclick/app]]
+  [[android/src/test/java/com/autoclick/app]], plus Android instrumentation tests
+  under [[android/src/androidTest/java/com/autoclick/app]]
 - **Dependency and plugin source of truth:** [[gradle/libs.versions.toml]]
 - **Module/build configuration:** [[settings.gradle.kts]] and
-  [[app/build.gradle.kts]]
+  [[android/build.gradle.kts]]
 
 Use [[README#Requirements|development requirements]] for supported JDK, Android
 SDK, and tooling versions. Do not maintain a second version list here.
@@ -42,7 +42,7 @@ SDK, and tooling versions. Do not maintain a second version list here.
 
 ```text
 AutoClick/
-├── app/
+├── android/
 │   ├── src/main/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/autoclick/app/
@@ -78,19 +78,19 @@ AutoClick/
 
 ### Where changes belong
 
-- **Main UI and entry point:** [[app/src/main/java/com/autoclick/app/MainActivity.kt]]
-- **Application setup:** [[app/src/main/java/com/autoclick/app/MainApplication.kt]]
-- **Accessibility automation:** [[app/src/main/java/com/autoclick/app/AutoClickService.kt]]
-- **Floating controls:** [[app/src/main/java/com/autoclick/app/FloatingButtonService.kt]]
-- **Gesture models and timing:** [[app/src/main/java/com/autoclick/app/ClickModels.kt]],
-  [[app/src/main/java/com/autoclick/app/GestureRecorder.kt]], and
-  [[app/src/main/java/com/autoclick/app/TimingLogic.kt]]
-- **Preset persistence and JSON:** [[app/src/main/java/com/autoclick/app/Presets.kt]]
-- **Diagnostics and metadata:** [[app/src/main/java/com/autoclick/app/Diagnostics.kt]]
-  and [[app/src/main/java/com/autoclick/app/AndroidDiagnosticsMetadata.kt]]
-- **Theme and personalization:** [[app/src/main/java/com/autoclick/app/Theme.kt]] and
-  [[app/src/main/java/com/autoclick/app/PersonalizationScreen.kt]]
-- **Accessibility configuration:** [[app/src/main/res/xml/accessibility_service_config.xml]]
+- **Main UI and entry point:** [[android/src/main/java/com/autoclick/app/MainActivity.kt]]
+- **Application setup:** [[android/src/main/java/com/autoclick/app/MainApplication.kt]]
+- **Accessibility automation:** [[android/src/main/java/com/autoclick/app/AutoClickService.kt]]
+- **Floating controls:** [[android/src/main/java/com/autoclick/app/FloatingButtonService.kt]]
+- **Gesture models and timing:** [[android/src/main/java/com/autoclick/app/ClickModels.kt]],
+  [[android/src/main/java/com/autoclick/app/GestureRecorder.kt]], and
+  [[android/src/main/java/com/autoclick/app/TimingLogic.kt]]
+- **Preset persistence and JSON:** [[android/src/main/java/com/autoclick/app/Presets.kt]]
+- **Diagnostics and metadata:** [[android/src/main/java/com/autoclick/app/Diagnostics.kt]]
+  and [[android/src/main/java/com/autoclick/app/AndroidDiagnosticsMetadata.kt]]
+- **Theme and personalization:** [[android/src/main/java/com/autoclick/app/Theme.kt]] and
+  [[android/src/main/java/com/autoclick/app/PersonalizationScreen.kt]]
+- **Accessibility configuration:** [[android/src/main/res/xml/accessibility_service_config.xml]]
 - **Release automation:** [[.releaserc.cjs]], [[.github/workflows/release.yml]],
   and [[.github/release-tooling/prepare-release.sh]]
 
@@ -148,7 +148,7 @@ away from the build.
 2. Keep gesture execution inside the accessibility-service boundary.
 3. Preserve the separation between Compose configuration UI, preset storage,
    overlay controls, and gesture execution.
-4. For source-only changes, run `:app:testDebugUnitTest`; use broader build
+4. For source-only changes, run `:android:testDebugUnitTest`; use broader build
    tasks when resources, dependencies, or packaging are affected.
 5. Update this file only when stack, structure, or an architectural decision
    changes; link to other Markdown documents instead of copying their content.

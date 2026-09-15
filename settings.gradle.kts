@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AutoClick"
-include(":app")
+include(":android")

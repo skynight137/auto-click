@@ -376,7 +376,7 @@ cat <<SUMMARY
   source $ENV_FILE
 
   To generate or replace the release keystore
-  (ANDROID_MODULE/keystore.jks; defaults to app/keystore.jks)
+  (ANDROID_MODULE/keystore.jks; defaults to android/keystore.jks)
   ─────────────────────────────
   Requires the KEYSTORE_PASSWORD, KEYSTORE_ENTRY_ALIAS, and
   KEYSTORE_ENTRY_PASSWORD secrets to already be set (see environment
@@ -385,7 +385,7 @@ cat <<SUMMARY
   bash .github/release-tooling/generate-keystore.sh
 
   For CI (.github/workflows/release.yml), also add a GitHub Actions repository
-  secret named KEYSTORE_B64 containing \`base64 -w0 "\${ANDROID_MODULE:-app}/keystore.jks"\` — see
+  secret named KEYSTORE_B64 containing \`base64 -w0 "\${ANDROID_MODULE:-android}/keystore.jks"\` — see
   docs/releasing.md.
 
 

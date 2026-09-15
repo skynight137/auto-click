@@ -20,7 +20,7 @@ jobs:
           clean: true
 
       - name: Pull strings from Crowdin
-        uses: crowdin/github-action@v2
+        uses: crowdin/github-action@v3
         with:
           config: crowdin.yml
           upload_sources: true
@@ -50,7 +50,7 @@ jobs:
           clean: true
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '24'
@@ -63,7 +63,7 @@ jobs:
           _JAVA_OPTIONS: "-Djava.awt.headless=true"
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug -PnoProguard -PsignAsDebug
+          ./gradlew :android:assembleDebug -PnoProguard -PsignAsDebug
 
       # Step 3: Checkout dev branch to prepare for merging
       - name: Checkout dev branch for merge

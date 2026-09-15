@@ -10,9 +10,9 @@ plugins {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation(libs.json)
-    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
@@ -153,7 +153,7 @@ spotless {
         target(
             "*.json",
             ".github/**/*.yml",
-            "app/src/**/*.xml",
+            "android/src/**/*.xml",
             "*.md",
             "*.gitignore",
             "*.properties",

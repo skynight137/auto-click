@@ -24,7 +24,7 @@ main ──> stable release
 The release workflow uses:
 
 - `KEYSTORE_B64` — base64-encoded PKCS12 keystore stored at
-  `app/keystore.jks`
+  `android/keystore.jks`
 - `KEYSTORE_PASSWORD` — Android keystore password
 - `KEYSTORE_ENTRY_ALIAS` — alias of the release key inside the keystore
 - `KEYSTORE_ENTRY_PASSWORD` — password of the release key entry; for PKCS12,
@@ -37,7 +37,7 @@ The release workflow uses:
 Optional clone settings are read from the environment and default to the
 repository template layout:
 
-- `ANDROID_MODULE` — Android Gradle module directory; defaults to `app`
+- `ANDROID_MODULE` — Android Gradle module directory; defaults to `android`
 - `RELEASE_JSON` — release metadata path; defaults to `app-release.json`
 - `KEYSTORE_DNAME` — optional certificate subject; when omitted, the keystore
   generator derives `CN` and `O` from `rootProject.name`
@@ -60,7 +60,7 @@ not create or rotate it as part of an Android release unless a future service
 starts using it.
 
 Never commit credentials, signing keys, release tokens, or production-only
-URLs. Local release signing requires `${ANDROID_MODULE:-app}/keystore.jks`;
+URLs. Local release signing requires `${ANDROID_MODULE:-android}/keystore.jks`;
 debug builds do not require release credentials.
 
 The release workflow validates every keystore and GPG input before decoding or
@@ -99,7 +99,7 @@ put private keys or passwords in the repository.
 
 ### Android keystore values
 
-Release builds use `${ANDROID_MODULE:-app}/keystore.jks`. Do not replace an
+Release builds use `${ANDROID_MODULE:-android}/keystore.jks`. Do not replace an
 existing keystore: changing it changes the signing identity and prevents
 Android from treating future builds as updates to the installed app.
 
@@ -109,7 +109,7 @@ root. It generates the keystore without prompts, creates a single-line
 
 ```bash
 source .bin/env.sh
-export ANDROID_MODULE="${ANDROID_MODULE:-app}"
+export ANDROID_MODULE="${ANDROID_MODULE:-android}"
 export KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
 export KEYSTORE_ENTRY_ALIAS="android-release"
 export KEYSTORE_ENTRY_PASSWORD="${KEYSTORE_PASSWORD}"
@@ -126,7 +126,7 @@ rm -f /tmp/release-tooling-keystore.b64
 unset KEYSTORE_PASSWORD KEYSTORE_ENTRY_ALIAS KEYSTORE_ENTRY_PASSWORD
 ```
 
-Keep `${ANDROID_MODULE:-app}/keystore.jks` in the local release environment.
+Keep `${ANDROID_MODULE:-android}/keystore.jks` in the local release environment.
 It is ignored by Git and must never be committed.
 
 ### GPG signing values
@@ -184,15 +184,15 @@ committed files.
 ## APK size and inspection
 
 The release build enables R8 minification and resource shrinking in
-`app/build.gradle.kts`. Measure the current artifact after each dependency or
+`android/build.gradle.kts`. Measure the current artifact after each dependency or
 resource change instead of carrying forward a size claim from the source
 template:
 
 ```bash
 source .bin/env.sh
-./gradlew :app:assembleRelease
-stat -c '%s bytes' "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-release.apk"
-unzip -lv "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-release.apk" \
+./gradlew :android:assembleRelease
+stat -c '%s bytes' "${ANDROID_MODULE:-android}/build/outputs/apk/release/<ProjectName>-release.apk"
+unzip -lv "${ANDROID_MODULE:-android}/build/outputs/apk/release/<ProjectName>-release.apk" \
   | grep -E 'lib/.+\\.so|classes\\.dex|resources\\.arsc'
 ```
 
@@ -212,7 +212,7 @@ line used by this repository.
 Semantic-release:
 
 1. Determines the next version from commits since the last release.
-2. Updates `${ANDROID_MODULE:-app}/gradle.properties` and `CHANGELOG.md`.
+2. Updates `${ANDROID_MODULE:-android}/gradle.properties` and `CHANGELOG.md`.
 3. Runs `.github/release-tooling/prepare-release.sh`.
 4. Builds and signs `<ProjectName>-<version>.apk`.
 5. Creates the matching Git tag and GitHub release.
@@ -227,7 +227,7 @@ Release preparation fails closed unless the build output contains exactly one
 universal `<ProjectName>-release.apk`. The APK, detached signature, and release
 manifest are staged in temporary files; the final paths are replaced only after
 the digest, size, signature, and metadata checks succeed. A failed preparation
-restores the previous `${ANDROID_MODULE:-app}/gradle.properties` version and leaves the previous
+restores the previous `${ANDROID_MODULE:-android}/gradle.properties` version and leaves the previous
 manifest untouched.
 
 Do not hand-edit the release version, push a `v*` tag manually, or rerun an
@@ -307,9 +307,9 @@ Run the repository-managed toolchain before opening a release pull request:
 
 ```bash
 source .bin/env.sh
-./gradlew :"${ANDROID_MODULE:-app}":testDebugUnitTest \
-  :"${ANDROID_MODULE:-app}":compileDebugAndroidTestKotlin \
-  :"${ANDROID_MODULE:-app}":assembleDebug
+./gradlew :"${ANDROID_MODULE:-android}":testDebugUnitTest \
+  :"${ANDROID_MODULE:-android}":compileDebugAndroidTestKotlin \
+  :"${ANDROID_MODULE:-android}":assembleDebug
 npm ci --include=dev
 if [[ -f "${RELEASE_JSON:-app-release.json}" ]]; then
   RELEASE_JSON="${RELEASE_JSON:-app-release.json}" \
@@ -340,13 +340,13 @@ environment, source `.bin/env.sh`, and run:
 
 ```bash
 bash .github/release-tooling/prepare-release.sh 0.1.1
-test -s "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-0.1.1.apk"
-test -s "${ANDROID_MODULE:-app}/build/outputs/apk/release/<ProjectName>-0.1.1.apk.asc"
+test -s "${ANDROID_MODULE:-android}/build/outputs/apk/release/<ProjectName>-0.1.1.apk"
+test -s "${ANDROID_MODULE:-android}/build/outputs/apk/release/<ProjectName>-0.1.1.apk.asc"
 ```
 
 If this is only a throwaway test, restore generated metadata afterward:
 
 ```bash
-git restore "${ANDROID_MODULE:-app}/gradle.properties" \
+git restore "${ANDROID_MODULE:-android}/gradle.properties" \
   "${RELEASE_JSON:-app-release.json}"
 ```
