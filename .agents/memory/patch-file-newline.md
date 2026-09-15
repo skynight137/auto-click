@@ -17,5 +17,5 @@ existing formatted source file.
 
 The same formatting gate catches import ordering and line wrapping after edits
 to existing files, so a successful compile is not sufficient. Run
-`./gradlew spotlessApply` before the final `check :app:assembleDebug` pass when
+`./gradlew spotlessApply` before the final `check :android:assembleDebug` pass when
 Kotlin sources have changed.

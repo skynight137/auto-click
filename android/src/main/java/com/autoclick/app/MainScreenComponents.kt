@@ -27,8 +27,8 @@ import kotlin.math.roundToLong
 // code-organization refactor (2026-07-30 multi-axis code review, finding #10)
 // — no behavior change: every declaration below is unchanged from its
 // original form, just moved to its own file and (where called across files)
-// widened from `private` to `internal`. See replit.md's "Code reviews"
-// section and the review spec doc for context.
+// widened from `private` to `internal`. See CONTRIBUTING.md's review step
+// for how changes here are reviewed before merge.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Theme mode helpers ──────────────────────────────────────────────────────

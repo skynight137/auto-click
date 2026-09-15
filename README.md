@@ -67,20 +67,20 @@ Clone the repository and build the debug APK:
 
 ```bash
 source .bin/env.sh
-./gradlew :app:assembleDebug
+./gradlew :android:assembleDebug
 ```
 
 The debug APK is written to:
 
 ```text
-app/build/outputs/apk/debug/AutoClick-debug.apk
+android/build/outputs/apk/debug/AutoClick-debug.apk
 ```
 
 The debug application ID is `com.autoclick.app.debug`. Install it from Android
 Studio or with a connected device:
 
 ```bash
-./gradlew :app:installDebug
+./gradlew :android:installDebug
 ```
 
 Development Gradle commands use the persistent daemon for faster repeat runs.
@@ -91,7 +91,7 @@ For Kotlin/source-only changes, run the focused JVM test task:
 
 ```bash
 source .bin/env.sh
-./gradlew :app:testDebugUnitTest
+./gradlew :android:testDebugUnitTest
 ```
 
 The JVM tests cover diagnostics, preset validation, UI helpers, and other pure
@@ -101,7 +101,7 @@ affects Android resources, dependency resolution, or packaging, also run the
 relevant build task:
 
 ```bash
-./gradlew :app:assembleDebug
+./gradlew :android:assembleDebug
 ```
 
 Add or update tests alongside behavior changes.
@@ -118,7 +118,7 @@ main ──> stable release
 The release pipeline:
 
 1. Calculates the next version from commit messages.
-2. Updates `app/gradle.properties` and the changelog.
+2. Updates `android/gradle.properties` and the changelog.
 3. Builds and signs `AutoClick-<version>.apk`.
 4. Publishes the APK, detached signature, and release metadata to GitHub.
 
