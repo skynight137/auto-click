@@ -768,6 +768,13 @@ class AutoClickService : AccessibilityService() {
      */
     fun getDefaultRepetitions(): Int = defaultRepetitions
 
+    /**
+     * The timing/gestures config the click loop is currently reading from, or null when no session
+     * is active. Exposed (as a read-only snapshot value) so the floating panel's "save as preset"
+     * button can capture the running session's timing settings — see [presetSnapshot].
+     */
+    fun getActiveConfig(): ClickConfig? = activeConfig
+
     // ── Live gesture editing (floating overlay +/-/drag) ──────────────────────────
     // These mutate the list the running loop reads from, so changes made from
     // the floating overlay while backgrounded take effect immediately —

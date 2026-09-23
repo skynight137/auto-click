@@ -455,6 +455,7 @@ private fun glyphForButton(button: OverlaySettings.PanelButton): String =
         OverlaySettings.PanelButton.NOTIFICATIONS -> "🔔"
         OverlaySettings.PanelButton.RECENTS -> "☰"
         OverlaySettings.PanelButton.OPEN_APP -> "📱"
+        OverlaySettings.PanelButton.SAVE_PRESET -> "💾"
         OverlaySettings.PanelButton.STOP -> "✕"
         OverlaySettings.PanelButton.COLLAPSE -> "∧"
     }
@@ -473,6 +474,7 @@ private fun labelForButton(button: OverlaySettings.PanelButton): String =
         OverlaySettings.PanelButton.NOTIFICATIONS -> "Add notification-shade step"
         OverlaySettings.PanelButton.RECENTS -> "Add Recents (switch apps) step"
         OverlaySettings.PanelButton.OPEN_APP -> "Add Open App step"
+        OverlaySettings.PanelButton.SAVE_PRESET -> "Save setup as preset"
         OverlaySettings.PanelButton.STOP -> "Stop"
         OverlaySettings.PanelButton.COLLAPSE -> "Collapse / expand"
     }

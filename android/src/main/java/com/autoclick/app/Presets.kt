@@ -591,6 +591,60 @@ object PresetStore {
 }
 
 /**
+ * Converts the currently-running session ([AutoClickService.getActiveConfig]'s snapshot plus its
+ * live [liveGestures]) into a [ClickPreset] named [name] — the inverse of [toClickConfig], used by
+ * the floating panel's "save as preset" button. Lives here (not in the overlay popup file) so it's
+ * a pure function unit-testable on the JVM like the other preset transforms, and so its
+ * number-to-String round-trip can never drift from what [fromJson]/[validatePreset] expect.
+ *
+ * Deliberately throws on an invalid [name] (blank/over-long) BEFORE any state is touched: callers
+ * surface IllegalArgumentException as a "pick a different name" hint. `onStop` is dropped — it's a
+ * live session callback, not preset data (mirrors how [toClickConfig] defaults it).
+ * [gesturesVisible] is passed in (from GestureOverlayManager.isVisible() at the call site) rather
+ * than read inside, keeping this function free of overlay state — like every other preset transform
+ * here, it takes its inputs and returns a value.
+ */
+fun presetSnapshot(
+    name: String,
+    config: ClickConfig,
+    liveGestures: List<ClickGesture>,
+    gesturesVisible: Boolean,
+): ClickPreset {
+    val trimmed = name.trim()
+    require(trimmed.isNotEmpty() && trimmed.length <= 100) { "Preset name is invalid." }
+    return ClickPreset(
+        name = trimmed,
+        gestures =
+            liveGestures.map {
+                PresetGesture(
+                    id = it.id,
+                    x = it.x,
+                    y = it.y,
+                    name = it.name,
+                    holdDurationMs = it.holdDurationMs,
+                    actionDelayMs = it.actionDelayMs,
+                    repetitions = it.repetitions,
+                    type = it.type,
+                    path = it.path.map { pp -> PresetPathPoint(pp.x, pp.y) },
+                    path2 = it.path2.map { pp -> PresetPathPoint(pp.x, pp.y) },
+                    packageName = it.packageName,
+                )
+            },
+        holdDurationMs = config.holdDurationMs.toString(),
+        actionDelayMs = config.actionDelayMs.toString(),
+        repeatCount = config.defaultRepetitions.toString(),
+        executionMode = config.executionMode,
+        loopCount = config.loopCount.toString(),
+        stopAfterMs = config.stopAfterMs.toString(),
+        antiDetection = config.antiDetection,
+        jitterInterval = config.jitterIntervalMs.toString(),
+        jitterDuration = config.jitterDurationMs.toString(),
+        jitterRadius = config.jitterRadiusPx.toString(),
+        gesturesVisible = gesturesVisible,
+    )
+}
+
+/**
  * Converts a preset into a ready-to-run [ClickConfig], using the exact same string->number
  * parsing/defaults as the main screen's Start button (see MainActivity's Start Service handler).
  * Kept in one place so the floating panel's "switch saved setup" flow and the main screen's Start
