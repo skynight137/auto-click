@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/skynight137/auto-click/compare/v1.1.0...v1.2.0) (2026-09-23)
+
+### Features
+
+* add "Save as preset" (💾) floating-panel button ([b5f9dd8](https://github.com/skynight137/auto-click/commit/b5f9dd845821a4b899be448371dfe18743bf78ca))
+
+### Bug Fixes
+
+* **release:** pin conventional-changelog-conventionalcommits to ^9.1.0 ([12b3280](https://github.com/skynight137/auto-click/commit/12b3280a75e064832025f403f17bc4d1d6c9cbc0))
+
 ## [1.1.0](https://github.com/skynight137/auto-click/compare/v1.0.0...v1.1.0) (2026-08-19)
 
 ### Features
