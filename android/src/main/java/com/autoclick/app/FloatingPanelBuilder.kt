@@ -231,6 +231,18 @@ internal fun FloatingButtonService.createFloatingPanel() {
     openAppBtn.setOnClickListener { showAppPicker() }
     collapsibleViews.add(openAppBtn)
 
+    // ── Save current setup as preset ─────────────────────────────────────────
+    // Captures the RUNNING session (live gestures + timing) into a named preset
+    // via a small name-entry popup — the overlay counterpart of MainActivity's
+    // "Save" button, so a sequence tuned through this panel can be kept without
+    // leaving the app being tapped. See SavePresetPopup.kt.
+    savePresetBtn =
+        makeIconBtn("💾").apply {
+            applyPanelButtonDescription(OverlaySettings.PanelButton.SAVE_PRESET, isPaused = true)
+        }
+    savePresetBtn.setOnClickListener { showSavePresetPopup() }
+    collapsibleViews.add(savePresetBtn)
+
     // ── Stop (× closes the service) ────────────────────────────────────────
     // AutoClickService.stop() deterministically invokes the session's
     // onStop, which stops this service itself — no need to also call
@@ -308,6 +320,7 @@ internal fun FloatingButtonService.buttonForKey(key: OverlaySettings.PanelButton
         OverlaySettings.PanelButton.NOTIFICATIONS -> notificationsBtn
         OverlaySettings.PanelButton.RECENTS -> recentsBtn
         OverlaySettings.PanelButton.OPEN_APP -> openAppBtn
+        OverlaySettings.PanelButton.SAVE_PRESET -> savePresetBtn
         OverlaySettings.PanelButton.STOP -> stopBtn
         OverlaySettings.PanelButton.COLLAPSE -> collapseBtn
     }

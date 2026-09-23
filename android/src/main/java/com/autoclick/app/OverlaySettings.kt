@@ -29,6 +29,7 @@ object OverlaySettings {
         NOTIFICATIONS,
         RECENTS,
         OPEN_APP,
+        SAVE_PRESET,
         STOP,
         COLLAPSE,
     }
@@ -76,6 +77,7 @@ object OverlaySettings {
             PanelButton.NOTIFICATIONS,
             PanelButton.RECENTS,
             PanelButton.OPEN_APP,
+            PanelButton.SAVE_PRESET,
             PanelButton.REMOVE,
             PanelButton.EYE,
             PanelButton.PRESETS,

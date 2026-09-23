@@ -142,6 +142,7 @@ internal fun panelButtonDescription(
         OverlaySettings.PanelButton.NOTIFICATIONS -> "Add Notifications step"
         OverlaySettings.PanelButton.RECENTS -> "Add Recents step"
         OverlaySettings.PanelButton.OPEN_APP -> "Add Open App step"
+        OverlaySettings.PanelButton.SAVE_PRESET -> "Save current setup as preset"
         OverlaySettings.PanelButton.STOP -> "Stop automatic clicking"
         OverlaySettings.PanelButton.COLLAPSE -> "Collapse or expand controls"
     }

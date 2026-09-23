@@ -86,6 +86,7 @@ class FloatingButtonService : Service() {
     internal lateinit var notificationsBtn: TextView
     internal lateinit var recentsBtn: TextView
     internal lateinit var openAppBtn: TextView
+    internal lateinit var savePresetBtn: TextView
     internal lateinit var stopBtn: TextView
     internal lateinit var collapseBtn: TextView
 
@@ -105,6 +106,10 @@ class FloatingButtonService : Service() {
     // ── App picker popup (📱 button) ─────────────────────────────────────────
     /** Root view of the open "select an app" picker, or null when it's closed. */
     internal var appPickerRoot: View? = null
+
+    // ── Save-as-preset popup (💾 button) ─────────────────────────────────────
+    /** Root view of the open "save current setup" popup, or null when it's closed. */
+    internal var savePresetPopupRoot: View? = null
 
     /**
      * Mirrors the pause button's current logical state. Sessions start paused (see
@@ -153,6 +158,7 @@ class FloatingButtonService : Service() {
     override fun onDestroy() {
         closePresetPopup()
         closeAppPicker()
+        closeSavePresetPopup()
         // A recording overlay is a full-screen touchable window — if the
         // service is torn down (e.g. Accessibility disabled) while one is
         // showing, it must never be left behind as an unclosable window that
