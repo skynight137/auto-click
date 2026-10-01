@@ -141,6 +141,39 @@ metadata are configured in the existing build/release files.
 **Why:** one executable source of truth prevents project context from drifting
 away from the build.
 
+## Agents Vault
+
+Agent-owned knowledge base at `.agents/memory/`: consolidated **codebase**
+knowledge by topic, indexed in `.agents/memory/MEMORY.md`. Policy: memory holds
+codebase facts only; workflow/tooling rules live here in `AGENTS.md`.
+
+## Workflow rules (agent sandbox)
+
+- **Delivery pipeline:** the user installs from their own builds of the
+  **pushed** branch — commit to `dev`, CI opens/updates the draft dev→main PR,
+  merging cuts a release (semantic-release versions off `feat:` commits).
+  Uncommitted working-tree changes are invisible to them no matter what local
+  APKs prove. "It's built" ≠ "they have it".
+- `git push` fails with "Password authentication is not supported" until
+  `gh auth setup-git` has been run once in the session (gh is already
+  `gh auth status`-logged-in as the repo owner).
+- **Never run `adb`** from this sandbox: `adb devices` auto-starts an adb
+  daemon the user keeps dead, and no device is connected here. Delivery to the
+  phone is always via git push → their build path.
+- Always `./gradlew --no-daemon` (the daemon OOMs this box).
+- On a "feature missing from the installed app" report: FIRST check commit
+  state (`git ls-files <new files>`, `git log --all -S <symbol>`) — uncommitted
+  work cannot be in their build, and APK hash checks prove nothing about
+  feature presence. Then rebuild with `./gradlew --no-daemon clean
+  :android:assembleDebug` (incremental APKs after enum changes shipped suspect
+  sizes: 20.8 MB vs a 13.5 MB clean rebuild) and hand over sha256 + size +
+  timestamp to match. Feature presence *inside* an APK is verifiable by
+  dex-scanning: `python3 -c "import zipfile; ..."` counting symbol strings
+  across `classes*.dex` (`unzip -p | strings` misses symbols living in another
+  dex). The user knows their install flow — never lecture it.
+- Repo naming note: the Gradle module directory is `android/` (renamed from
+  `app/` in 09d5b1f); old docs/commits may still say `app/`. minSdk 26.
+
 ## Working rule for future changes
 
 1. Read the relevant canonical reference above before changing documented
@@ -155,4 +188,8 @@ away from the build.
 
 ## User preferences
 
-No additional user preferences recorded.
+- Feasibility answers: one-word verdict (yes/no/not-without-X) → which
+  file:line decides it → smallest change sketch → rough effort. Short bullets,
+  no process narration. Capability limits to answer from: see
+  `.agents/memory/accessibility-capability-limits.md`.
+- Never lecture the user about their own install flow.
