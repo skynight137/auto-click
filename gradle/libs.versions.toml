@@ -6,7 +6,7 @@ compose-bom = "2026.09.00"
 compose-material3 = "1.5.0-alpha29"
 spotless = "8.9.0"
 kotlin = "2.4.20"
-ktx = "1.19.1"
+ktx = "1.20.0"
 json = "20260814"
 sqlite = "2.6.2"
 # Explicit override: keep tooling aligned with the project's selected Compose compiler line.
