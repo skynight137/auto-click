@@ -7,6 +7,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    # Default limit (5) is exhausted by historical closed dependabot PRs
+    # counted as existing pull requests (NovaBoard 2026-12-19:
+    # open_pull_request_limit_exceeded, 0 PRs created). Raise so new
+    # updates can open.
+    open-pull-requests-limit: 20
 
   # GitHub Actions workflow dependencies (actions/checkout, setup-node, etc. pinned in
   # .github/workflows/*.yml).
@@ -14,6 +20,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 20
 
   # npm dependencies in package.json — semantic-release and its plugins, used only for
   # release tooling (see AGENTS.md), not shipped in the app.
@@ -21,3 +29,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 20
+    ignore:
+      # semantic-release v26 removed lib/get-git-auth-url.js, which
+      # @cleyrop-org/semantic-release-backmerge imports at load time — every
+      # Release run fails on v26 until the plugin supports it. Majors are
+      # held back; minor/patch updates still flow.
+      - dependency-name: "semantic-release"
+        update-types: ["version-update:semver-major"]
