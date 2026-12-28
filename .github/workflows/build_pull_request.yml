@@ -61,6 +61,20 @@ jobs:
           java-version: '24'
           cache: gradle
 
+      # Gate strength: assemble alone cannot see formatting or unit-test
+      # regressions, so a dependabot bump that breaks either would still
+      # auto-merge on a green build. spotlessCheck + testDebugUnitTest run
+      # here so "CI green" covers them. androidTest compile is deliberately
+      # NOT in the gate: it fails pre-existing on baseline
+      # (mergeDebugAndroidTestManifest, concurrent-futures lock-file 1.1.0
+      # vs transitive 1.2.0 via androidx.test:core) and would red every PR.
+      - name: Spotless and unit tests
+        env:
+          _JAVA_OPTIONS: "-Djava.awt.headless=true"
+        run: |
+          chmod +x ./gradlew
+          ./gradlew spotlessCheck testDebugUnitTest --stacktrace
+
       - name: Build APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
