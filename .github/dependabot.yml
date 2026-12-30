@@ -12,7 +12,7 @@ updates:
     # counted as existing pull requests (NovaBoard 2026-12-19:
     # open_pull_request_limit_exceeded, 0 PRs created). Raise so new
     # updates can open.
-    open-pull-requests-limit: 20
+    open-pull-requests-limit: 0
 
   # GitHub Actions workflow dependencies (actions/checkout, setup-node, etc. pinned in
   # .github/workflows/*.yml).
@@ -21,7 +21,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 20
+    open-pull-requests-limit: 0
     ignore:
       # Release-tooling action majors are held for manual review (Xi
       # 2026-12-30): patch/minor auto-merge on CI green, majors wait for a
@@ -38,7 +38,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 20
+    open-pull-requests-limit: 0
     ignore:
       # semantic-release v26 removed lib/get-git-auth-url.js, which
       # @cleyrop-org/semantic-release-backmerge imports at load time — every

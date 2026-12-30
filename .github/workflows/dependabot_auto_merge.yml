@@ -15,9 +15,7 @@ name: Dependabot auto-merge
 # content: dependabot bumps are chore-class and never release on their own.
 
 on:
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
