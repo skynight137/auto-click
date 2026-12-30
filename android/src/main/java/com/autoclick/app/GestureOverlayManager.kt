@@ -416,7 +416,7 @@ object GestureOverlayManager {
         attachEndTouchHandling(marker)
         if (
             !attachViews(
-                listOf(pathView to pathParams, startView to startParams, endView to endParams)
+                listOf(pathView to pathParams, startView to startParams, endView to endParams),
             )
         ) {
             return false
@@ -494,7 +494,7 @@ object GestureOverlayManager {
         attachEndTouchHandling(marker)
         if (
             !attachViews(
-                listOf(pathView to pathParams, startView to startParams, endView to endParams)
+                listOf(pathView to pathParams, startView to startParams, endView to endParams),
             )
         ) {
             return false
@@ -542,7 +542,7 @@ object GestureOverlayManager {
                 setTextColor(
                     (if (dark) OverlayPalette.MARKER_TEXT_DARK
                         else OverlayPalette.MARKER_TEXT_LIGHT)
-                        .toInt()
+                        .toInt(),
                 )
                 background = MarkerDrawables.idleBackgroundFor(context, navType, freehandEnd)
                 visibility = if (visible) View.VISIBLE else View.GONE
@@ -599,7 +599,7 @@ object GestureOverlayManager {
             view.textSize = 13f * scale
             view.setTextColor(
                 (if (dark) OverlayPalette.MARKER_TEXT_DARK else OverlayPalette.MARKER_TEXT_LIGHT)
-                    .toInt()
+                    .toInt(),
             )
             // Restyling only ever happens while the Personalization screen is
             // open, i.e. not mid-drag — always safe to reset to the idle look.

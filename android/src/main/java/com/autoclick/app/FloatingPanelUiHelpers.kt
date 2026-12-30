@@ -95,7 +95,7 @@ internal fun FloatingButtonService.makeDragGrip(): LinearLayout {
                         gravity = Gravity.CENTER_HORIZONTAL
                         if (i > 0) topMargin = dp(3)
                     }
-            }
+            },
         )
     }
     return grip
@@ -157,7 +157,7 @@ internal fun TextView.applyPanelButtonDescription(
 }
 
 internal fun FloatingButtonService.makeDivider(
-    color: Int = OverlayPalette.PANEL_DIVIDER_LIGHT.toInt()
+    color: Int = OverlayPalette.PANEL_DIVIDER_LIGHT.toInt(),
 ): View =
     View(this).apply {
         background = GradientDrawable().apply { setColor(color) }

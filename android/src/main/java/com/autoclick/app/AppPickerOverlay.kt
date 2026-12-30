@@ -202,10 +202,10 @@ internal fun FloatingButtonService.showAppPicker() {
                         val query = s?.toString()?.trim()?.lowercase().orEmpty()
                         showApps(
                             if (query.isEmpty()) apps
-                            else apps.filter { it.second.lowercase().contains(query) }
+                            else apps.filter { it.second.lowercase().contains(query) },
                         )
                     }
-                }
+                },
             )
         }
 
@@ -292,60 +292,60 @@ internal fun FloatingButtonService.showAppPicker() {
     val ownPackage = packageName
     val mainHandler = Handler(Looper.getMainLooper())
     Thread {
-            val loaded =
-                try {
-                        pm.queryIntentActivities(
-                            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
-                            0,
-                        )
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                    .mapNotNull { info ->
-                        val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                        // Excludes this app itself — launching Auto Click mid-session
-                        // from its own sequence has no sensible use case and would just
-                        // bring the main screen to the front over the app being controlled.
-                        if (pkg == ownPackage) return@mapNotNull null
-                        val label =
-                            try {
-                                info.loadLabel(pm).toString()
-                            } catch (_: Exception) {
-                                pkg
-                            }
-                        val icon =
-                            try {
-                                info.loadIcon(pm)
-                            } catch (_: Exception) {
-                                null
-                            }
-                        Triple(pkg, label, icon)
-                    }
-                    .distinctBy { it.first }
-                    .sortedBy { it.second.lowercase() }
-
-            mainHandler.post {
-                // Picker closed before we finished — discard silently.
-                if (appPickerRoot == null) return@post
-                if (loaded.isEmpty()) {
-                    Toast.makeText(
-                            this@showAppPicker,
-                            "No apps found on this device.",
-                            Toast.LENGTH_SHORT,
-                        )
-                        .show()
-                    closeAppPicker()
-                    return@post
+        val loaded =
+            try {
+                    pm.queryIntentActivities(
+                        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+                        0,
+                    )
+                } catch (_: Exception) {
+                    emptyList()
                 }
-                apps = loaded
-                // Apply any search query the user may have typed during loading.
-                val query = searchInput.text?.toString()?.trim()?.lowercase().orEmpty()
-                showApps(
-                    if (query.isEmpty()) apps
-                    else apps.filter { it.second.lowercase().contains(query) }
-                )
+                .mapNotNull { info ->
+                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                    // Excludes this app itself — launching Auto Click mid-session
+                    // from its own sequence has no sensible use case and would just
+                    // bring the main screen to the front over the app being controlled.
+                    if (pkg == ownPackage) return@mapNotNull null
+                    val label =
+                        try {
+                            info.loadLabel(pm).toString()
+                        } catch (_: Exception) {
+                            pkg
+                        }
+                    val icon =
+                        try {
+                            info.loadIcon(pm)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    Triple(pkg, label, icon)
+                }
+                .distinctBy { it.first }
+                .sortedBy { it.second.lowercase() }
+
+        mainHandler.post {
+            // Picker closed before we finished — discard silently.
+            if (appPickerRoot == null) return@post
+            if (loaded.isEmpty()) {
+                Toast.makeText(
+                        this@showAppPicker,
+                        "No apps found on this device.",
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+                closeAppPicker()
+                return@post
             }
+            apps = loaded
+            // Apply any search query the user may have typed during loading.
+            val query = searchInput.text?.toString()?.trim()?.lowercase().orEmpty()
+            showApps(
+                if (query.isEmpty()) apps
+                else apps.filter { it.second.lowercase().contains(query) },
+            )
         }
+    }
         .start()
 }
 

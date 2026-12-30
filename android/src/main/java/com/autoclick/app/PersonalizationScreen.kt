@@ -47,7 +47,7 @@ fun PersonalizationScreen(activity: ComponentActivity, onBack: () -> Unit) {
         modifier =
             Modifier.fillMaxSize()
                 .background(colors.bg)
-                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .padding(horizontal = 16.dp, vertical = 20.dp),
     ) {
         // ── Nav bar ───────────────────────────────────────────────────────────
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,7 +352,7 @@ private fun ReorderTab(context: Context, colors: AppColors) {
         Spacer(Modifier.height(12.dp))
         Column(
             modifier =
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.card)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.card),
         ) {
             order.forEachIndexed { index, button ->
                 key(button) {

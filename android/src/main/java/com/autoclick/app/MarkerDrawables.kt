@@ -59,7 +59,7 @@ internal object MarkerDrawables {
                 setColor(
                     (if (dark) OverlayPalette.MARKER_FILL_IDLE_DARK
                         else OverlayPalette.MARKER_FILL_IDLE_LIGHT)
-                        .toInt()
+                        .toInt(),
                 )
             }
 
@@ -95,7 +95,7 @@ internal object MarkerDrawables {
                 setColor(
                     (if (dark) OverlayPalette.MARKER_FILL_NAV_DARK
                         else OverlayPalette.MARKER_FILL_NAV_LIGHT)
-                        .toInt()
+                        .toInt(),
                 )
             }
 
@@ -131,7 +131,7 @@ internal object MarkerDrawables {
                 setColor(
                     (if (dark) OverlayPalette.MARKER_FILL_APP_DARK
                         else OverlayPalette.MARKER_FILL_APP_LIGHT)
-                        .toInt()
+                        .toInt(),
                 )
             }
 
