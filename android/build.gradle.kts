@@ -11,7 +11,11 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation(libs.json)
     androidTestImplementation("androidx.test:core:1.7.0")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    // androidx.test:core 1.7.0 pulls concurrent-futures 1.2.0 transitively
+    // while another path constrains 1.1.0; the lock-file conflict broke
+    // mergeDebugAndroidTestManifest. Pin the newer line explicitly.
+    androidTestImplementation("androidx.concurrent:concurrent-futures:1.2.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
@@ -26,6 +30,15 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.material3)
 }
+
+// The 1.1.0 lock-file constraint on concurrent-futures conflicts with the
+// 1.2.0 that androidx.test:core 1.7.0 requires; force the newer line for
+// androidTest configurations so mergeDebugAndroidTestManifest resolves.
+configurations
+    .matching { it.name.contains("AndroidTest") }
+    .configureEach {
+        resolutionStrategy { force("androidx.concurrent:concurrent-futures:1.2.0") }
+    }
 
 android {
     namespace = "com.autoclick.app"
