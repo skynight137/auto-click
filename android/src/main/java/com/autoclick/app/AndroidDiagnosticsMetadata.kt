@@ -5,11 +5,10 @@ import android.os.Build
 
 object AndroidDiagnosticsMetadata {
     fun collect(context: Context): DiagnosticsMetadata {
-        val packageInfo =
-            runCatching {
-                    context.packageManager.getPackageInfo(context.packageName, 0)
-                }
-                .getOrNull()
+        val packageInfo = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }
+            .getOrNull()
 
         val versionCode =
             packageInfo?.let {

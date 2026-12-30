@@ -227,7 +227,7 @@ class AutoClickServiceOverlayTest {
                     context,
                     listOf(freehandGesture("freehand", initialPath)),
                 )
-            }
+            },
         )
         val addCalls = windowManager.addCallCount
         val removeCalls = windowManager.removedViews.size
@@ -238,7 +238,7 @@ class AutoClickServiceOverlayTest {
                     context,
                     listOf(freehandGesture("freehand", changedPath)),
                 )
-            }
+            },
         )
 
         assertTrue(windowManager.addCallCount > addCalls)
@@ -258,7 +258,7 @@ class AutoClickServiceOverlayTest {
                     context,
                     listOf(pinchGesture("pinch", path1, initialPath2)),
                 )
-            }
+            },
         )
         val addCalls = windowManager.addCallCount
         val removeCalls = windowManager.removedViews.size
@@ -269,7 +269,7 @@ class AutoClickServiceOverlayTest {
                     context,
                     listOf(pinchGesture("pinch", path1, changedPath2)),
                 )
-            }
+            },
         )
 
         assertTrue(windowManager.addCallCount > addCalls)
@@ -287,7 +287,7 @@ class AutoClickServiceOverlayTest {
                     freehandGesture(
                         "freehand",
                         listOf(PathPoint(100f, 100f), PathPoint(140f, 140f)),
-                    )
+                    ),
                 ),
             )
         }

@@ -23,7 +23,7 @@ class PresetValidationTest {
             validPresetJson(
                 gestureType = "freehand",
                 path = "[{\"x\": 10, \"y\": 10}]",
-            )
+            ),
         )
     }
 
@@ -34,7 +34,7 @@ class PresetValidationTest {
                 .replace(
                     "\"path\": []",
                     "\"holdDurationMs\": \"not-a-duration\", \"path\": []",
-                )
+                ),
         )
     }
 
@@ -45,7 +45,7 @@ class PresetValidationTest {
                 .replace(
                     "\"type\": \"tap\",",
                     "\"type\": \"tap\", \"repetitions\": \"not-a-count\",",
-                )
+                ),
         )
     }
 
@@ -66,7 +66,7 @@ class PresetValidationTest {
                 .replace(
                     "\"type\": \"tap\",",
                     "\"type\": \"tap\", \"repetitions\": 4294967297,",
-                )
+                ),
         )
     }
 

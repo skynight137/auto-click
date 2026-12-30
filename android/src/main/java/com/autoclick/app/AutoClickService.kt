@@ -302,23 +302,115 @@ class AutoClickService : AccessibilityService() {
 
             clickThread =
                 Thread {
-                        try {
-                            var roundCount = 0
-                            var gestureIndex = 0
+                    try {
+                        var roundCount = 0
+                        var gestureIndex = 0
 
-                            outer@ while (running) {
-                                // Read the live config on every pass so a mid-session
-                                // switchConfig() (floating panel's "switch saved setup")
-                                // takes effect on the very next iteration.
-                                val cfg = activeConfig ?: config
-                                if (resetProgress) {
-                                    gestureIndex = 0
-                                    roundCount = 0
-                                    resetProgress = false
+                        outer@ while (running) {
+                            // Read the live config on every pass so a mid-session
+                            // switchConfig() (floating panel's "switch saved setup")
+                            // takes effect on the very next iteration.
+                            val cfg = activeConfig ?: config
+                            if (resetProgress) {
+                                gestureIndex = 0
+                                roundCount = 0
+                                resetProgress = false
+                            }
+
+                            // Timed stop — pause-aware, so a long pause doesn't
+                            // silently eat into the configured run time.
+                            if (
+                                isTimedDeadlineExceeded(
+                                    currentActiveElapsedMs(),
+                                    cfg.executionMode,
+                                    cfg.stopAfterMs,
+                                )
+                            )
+                                break
+
+                            // Snapshot so add/remove/move from the floating overlay
+                            // (which mutate liveGestures from the UI thread) can't race
+                            // an in-flight iteration.
+                            // Pause support — block without dispatching gestures until
+                            // [resume] (or [switchConfig]/[addGesture]) notifies
+                            // [pauseLock], instead of spin-polling on a fixed timer.
+                            // No deadline re-check is needed here: while paused, no
+                            // active time accrues (see [currentActiveElapsedMs]), so a
+                            // "timed" session's deadline can never be reached during
+                            // this wait. The condition check and the wait() itself run
+                            // under the SAME synchronized block (a `while` re-check,
+                            // not `if`) so a [resume] that flips `paused` and notifies
+                            // between our check and our wait() can never be missed —
+                            // [resume] mutates `paused` and calls `notifyAll()` while
+                            // holding this same lock, so it can't interleave with the
+                            // gap between checking and waiting here.
+                            if (paused) {
+                                synchronized(pauseLock) {
+                                    while (paused) pauseLock.wait()
                                 }
+                                continue
+                            }
 
-                                // Timed stop — pause-aware, so a long pause doesn't
-                                // silently eat into the configured run time.
+                            val snapshot = liveGestures.toList()
+                            if (snapshot.isEmpty()) {
+                                // All gestures were removed via the overlay — block
+                                // until one is added back (see [addGesture]) rather
+                                // than polling. Same race-free while-inside-lock
+                                // pattern as the pause wait above.
+                                synchronized(pauseLock) {
+                                    while (liveGestures.isEmpty()) pauseLock.wait()
+                                }
+                                continue
+                            }
+                            if (gestureIndex >= snapshot.size) gestureIndex = 0
+
+                            val activeGesture = snapshot[gestureIndex]
+
+                            // ── Repetitions for this gesture ───────────────────────────
+                            // "recents" is always forced to exactly 1 real invocation per
+                            // visit, regardless of its configured/stored repetitions value
+                            // — see the comment on openRecents() for why repeating it is
+                            // unsafe (it toggles into the last app instead of re-opening
+                            // the overview).
+                            val reps =
+                                clampRepetitions(activeGesture.type, activeGesture.repetitions)
+                            val baseHold =
+                                if (activeGesture.holdDurationMs >= 0) activeGesture.holdDurationMs
+                                else cfg.holdDurationMs
+                            val baseDelay =
+                                if (activeGesture.actionDelayMs >= 0) activeGesture.actionDelayMs
+                                else cfg.actionDelayMs
+
+                            for (rep in 0 until reps) {
+                                if (!running) break
+
+                                // ── Action delay before EVERY tap — each gesture, each
+                                // repetition ──
+                                val delayJitter =
+                                    if (cfg.antiDetection && cfg.jitterIntervalMs > 0) {
+                                        ((Math.random() * 2 - 1) * cfg.jitterIntervalMs).toLong()
+                                    } else 0L
+                                val effectiveDelay =
+                                    (baseDelay + delayJitter).coerceAtLeast(MIN_ACTION_DELAY_MS)
+                                // Routed through sleepRespectingDeadline (not a raw
+                                // Thread.sleep) so a "timed" session's stopAfterMs is
+                                // re-checked WHILE this delay is elapsing, not just
+                                // before/after it — otherwise the deadline could be
+                                // overrun by up to this delay's full length.
+                                if (!sleepRespectingDeadline(effectiveDelay, cfg)) break@outer
+
+                                if (!running) break
+
+                                // Re-check pause/deadline immediately before dispatching —
+                                // not just once at the top of the outer loop — so Pause
+                                // pressed during the delay above never lets this tap fire
+                                // anyway, and a "timed" session can't be kept alive by a
+                                // gesture with many repetitions running past its deadline.
+                                // continue@outer (re-enters the pause spin-wait / deadline
+                                // check at the top) rather than plain `continue`, since a
+                                // paused gesture's remaining repetitions should restart
+                                // fresh on resume rather than skip ahead mid-count.
+                                if (paused) continue@outer
                                 if (
                                     isTimedDeadlineExceeded(
                                         currentActiveElapsedMs(),
@@ -326,324 +418,223 @@ class AutoClickService : AccessibilityService() {
                                         cfg.stopAfterMs,
                                     )
                                 )
-                                    break
+                                    break@outer
 
-                                // Snapshot so add/remove/move from the floating overlay
-                                // (which mutate liveGestures from the UI thread) can't race
-                                // an in-flight iteration.
-                                // Pause support — block without dispatching gestures until
-                                // [resume] (or [switchConfig]/[addGesture]) notifies
-                                // [pauseLock], instead of spin-polling on a fixed timer.
-                                // No deadline re-check is needed here: while paused, no
-                                // active time accrues (see [currentActiveElapsedMs]), so a
-                                // "timed" session's deadline can never be reached during
-                                // this wait. The condition check and the wait() itself run
-                                // under the SAME synchronized block (a `while` re-check,
-                                // not `if`) so a [resume] that flips `paused` and notifies
-                                // between our check and our wait() can never be missed —
-                                // [resume] mutates `paused` and calls `notifyAll()` while
-                                // holding this same lock, so it can't interleave with the
-                                // gap between checking and waiting here.
-                                if (paused) {
-                                    synchronized(pauseLock) {
-                                        while (paused) pauseLock.wait()
-                                    }
-                                    continue
-                                }
-
-                                val snapshot = liveGestures.toList()
-                                if (snapshot.isEmpty()) {
-                                    // All gestures were removed via the overlay — block
-                                    // until one is added back (see [addGesture]) rather
-                                    // than polling. Same race-free while-inside-lock
-                                    // pattern as the pause wait above.
-                                    synchronized(pauseLock) {
-                                        while (liveGestures.isEmpty()) pauseLock.wait()
-                                    }
-                                    continue
-                                }
-                                if (gestureIndex >= snapshot.size) gestureIndex = 0
-
-                                val activeGesture = snapshot[gestureIndex]
-
-                                // ── Repetitions for this gesture ───────────────────────────
-                                // "recents" is always forced to exactly 1 real invocation per
-                                // visit, regardless of its configured/stored repetitions value
-                                // — see the comment on openRecents() for why repeating it is
-                                // unsafe (it toggles into the last app instead of re-opening
-                                // the overview).
-                                val reps =
-                                    clampRepetitions(activeGesture.type, activeGesture.repetitions)
-                                val baseHold =
-                                    if (activeGesture.holdDurationMs >= 0)
-                                        activeGesture.holdDurationMs
-                                    else cfg.holdDurationMs
-                                val baseDelay =
-                                    if (activeGesture.actionDelayMs >= 0)
-                                        activeGesture.actionDelayMs
-                                    else cfg.actionDelayMs
-
-                                for (rep in 0 until reps) {
-                                    if (!running) break
-
-                                    // ── Action delay before EVERY tap — each gesture, each
-                                    // repetition ──
-                                    val delayJitter =
-                                        if (cfg.antiDetection && cfg.jitterIntervalMs > 0) {
-                                            ((Math.random() * 2 - 1) * cfg.jitterIntervalMs)
+                                // Apply hold duration jitter — also doubles as the
+                                // swipe traversal duration for "freehand" gestures.
+                                val holdMs =
+                                    if (cfg.antiDetection && cfg.jitterDurationMs > 0) {
+                                        val jitter =
+                                            ((Math.random() * 2 - 1) * cfg.jitterDurationMs)
                                                 .toLong()
-                                        } else 0L
-                                    val effectiveDelay =
-                                        (baseDelay + delayJitter).coerceAtLeast(MIN_ACTION_DELAY_MS)
-                                    // Routed through sleepRespectingDeadline (not a raw
-                                    // Thread.sleep) so a "timed" session's stopAfterMs is
-                                    // re-checked WHILE this delay is elapsing, not just
-                                    // before/after it — otherwise the deadline could be
-                                    // overrun by up to this delay's full length.
-                                    if (!sleepRespectingDeadline(effectiveDelay, cfg)) break@outer
-
-                                    if (!running) break
-
-                                    // Re-check pause/deadline immediately before dispatching —
-                                    // not just once at the top of the outer loop — so Pause
-                                    // pressed during the delay above never lets this tap fire
-                                    // anyway, and a "timed" session can't be kept alive by a
-                                    // gesture with many repetitions running past its deadline.
-                                    // continue@outer (re-enters the pause spin-wait / deadline
-                                    // check at the top) rather than plain `continue`, since a
-                                    // paused gesture's remaining repetitions should restart
-                                    // fresh on resume rather than skip ahead mid-count.
-                                    if (paused) continue@outer
-                                    if (
-                                        isTimedDeadlineExceeded(
-                                            currentActiveElapsedMs(),
-                                            cfg.executionMode,
-                                            cfg.stopAfterMs,
-                                        )
-                                    )
-                                        break@outer
-
-                                    // Apply hold duration jitter — also doubles as the
-                                    // swipe traversal duration for "freehand" gestures.
-                                    val holdMs =
-                                        if (cfg.antiDetection && cfg.jitterDurationMs > 0) {
-                                            val jitter =
-                                                ((Math.random() * 2 - 1) * cfg.jitterDurationMs)
-                                                    .toLong()
-                                            clampHoldDuration(baseHold + jitter)
-                                        } else {
-                                            clampHoldDuration(baseHold)
-                                        }
-
-                                    if (activeGesture.type in NAV_ACTION_TYPES) {
-                                        // A "back"/"home"/"notifications"/"recents" step is a
-                                        // fixed system action, not a coordinate-based gesture —
-                                        // no Path/GestureDescription, no position jitter
-                                        // (there's no position), and no dispatchGesture() call.
-                                        // It's just one more step in the sequence, in its own
-                                        // list position alongside tap/freehand/pinch gestures.
-                                        when (activeGesture.type) {
-                                            "back" -> navigateBack()
-                                            "home" -> navigateHome()
-                                            "notifications" -> openNotifications()
-                                            "recents" -> openRecents()
-                                            "open_app" -> openApp(activeGesture.packageName)
-                                        }
+                                        clampHoldDuration(baseHold + jitter)
                                     } else {
-                                        val gesture =
-                                            if (
-                                                activeGesture.type == "pinch" &&
-                                                    activeGesture.path.size >= 2 &&
-                                                    activeGesture.path2.size >= 2
-                                            ) {
-                                                // Apply the SAME position jitter offset to both
-                                                // fingers'
-                                                // recorded paths so the whole pinch shifts together
-                                                // instead of distorting the two-finger motion.
-                                                val (jx, jy) =
-                                                    if (
-                                                        cfg.antiDetection && cfg.jitterRadiusPx > 0
-                                                    ) {
-                                                        randomInCircle(0f, 0f, cfg.jitterRadiusPx)
-                                                    } else {
-                                                        Pair(0f, 0f)
+                                        clampHoldDuration(baseHold)
+                                    }
+
+                                if (activeGesture.type in NAV_ACTION_TYPES) {
+                                    // A "back"/"home"/"notifications"/"recents" step is a
+                                    // fixed system action, not a coordinate-based gesture —
+                                    // no Path/GestureDescription, no position jitter
+                                    // (there's no position), and no dispatchGesture() call.
+                                    // It's just one more step in the sequence, in its own
+                                    // list position alongside tap/freehand/pinch gestures.
+                                    when (activeGesture.type) {
+                                        "back" -> navigateBack()
+                                        "home" -> navigateHome()
+                                        "notifications" -> openNotifications()
+                                        "recents" -> openRecents()
+                                        "open_app" -> openApp(activeGesture.packageName)
+                                    }
+                                } else {
+                                    val gesture =
+                                        if (
+                                            activeGesture.type == "pinch" &&
+                                                activeGesture.path.size >= 2 &&
+                                                activeGesture.path2.size >= 2
+                                        ) {
+                                            // Apply the SAME position jitter offset to both
+                                            // fingers'
+                                            // recorded paths so the whole pinch shifts together
+                                            // instead of distorting the two-finger motion.
+                                            val (jx, jy) =
+                                                if (cfg.antiDetection && cfg.jitterRadiusPx > 0) {
+                                                    randomInCircle(0f, 0f, cfg.jitterRadiusPx)
+                                                } else {
+                                                    Pair(0f, 0f)
+                                                }
+                                            fun toPath(samples: List<PathPoint>) =
+                                                Path().apply {
+                                                    val first = samples.first()
+                                                    moveTo(first.x + jx, first.y + jy)
+                                                    samples.drop(1).forEach { p ->
+                                                        lineTo(p.x + jx, p.y + jy)
                                                     }
-                                                fun toPath(samples: List<PathPoint>) =
+                                                }
+                                            // Two concurrent strokes, both starting at time 0
+                                            // and
+                                            // lasting holdMs — this is what makes it a genuine
+                                            // simultaneous two-finger gesture rather than two
+                                            // taps.
+                                            GestureDescription.Builder()
+                                                .addStroke(
+                                                    GestureDescription.StrokeDescription(
+                                                        toPath(activeGesture.path),
+                                                        0L,
+                                                        holdMs,
+                                                    ),
+                                                )
+                                                .addStroke(
+                                                    GestureDescription.StrokeDescription(
+                                                        toPath(activeGesture.path2),
+                                                        0L,
+                                                        holdMs,
+                                                    ),
+                                                )
+                                                .build()
+                                        } else {
+                                            val gesturePath =
+                                                if (
+                                                    activeGesture.type == "freehand" &&
+                                                        activeGesture.path.size >= 2
+                                                ) {
+                                                    // Apply the SAME position jitter offset to
+                                                    // every
+                                                    // recorded sample so the whole gesture
+                                                    // shifts
+                                                    // together instead of distorting its drawn
+                                                    // shape.
+                                                    val (jx, jy) =
+                                                        if (
+                                                            cfg.antiDetection &&
+                                                                cfg.jitterRadiusPx > 0
+                                                        ) {
+                                                            randomInCircle(
+                                                                0f,
+                                                                0f,
+                                                                cfg.jitterRadiusPx,
+                                                            )
+                                                        } else {
+                                                            Pair(0f, 0f)
+                                                        }
                                                     Path().apply {
-                                                        val first = samples.first()
+                                                        val first = activeGesture.path.first()
                                                         moveTo(first.x + jx, first.y + jy)
-                                                        samples.drop(1).forEach { p ->
+                                                        activeGesture.path.drop(1).forEach { p ->
                                                             lineTo(p.x + jx, p.y + jy)
                                                         }
                                                     }
-                                                // Two concurrent strokes, both starting at time 0
-                                                // and
-                                                // lasting holdMs — this is what makes it a genuine
-                                                // simultaneous two-finger gesture rather than two
-                                                // taps.
-                                                GestureDescription.Builder()
-                                                    .addStroke(
-                                                        GestureDescription.StrokeDescription(
-                                                            toPath(activeGesture.path),
-                                                            0L,
-                                                            holdMs,
-                                                        )
-                                                    )
-                                                    .addStroke(
-                                                        GestureDescription.StrokeDescription(
-                                                            toPath(activeGesture.path2),
-                                                            0L,
-                                                            holdMs,
-                                                        )
-                                                    )
-                                                    .build()
-                                            } else {
-                                                val gesturePath =
-                                                    if (
-                                                        activeGesture.type == "freehand" &&
-                                                            activeGesture.path.size >= 2
-                                                    ) {
-                                                        // Apply the SAME position jitter offset to
-                                                        // every
-                                                        // recorded sample so the whole gesture
-                                                        // shifts
-                                                        // together instead of distorting its drawn
-                                                        // shape.
-                                                        val (jx, jy) =
-                                                            if (
-                                                                cfg.antiDetection &&
-                                                                    cfg.jitterRadiusPx > 0
-                                                            ) {
-                                                                randomInCircle(
-                                                                    0f,
-                                                                    0f,
-                                                                    cfg.jitterRadiusPx,
-                                                                )
-                                                            } else {
-                                                                Pair(0f, 0f)
-                                                            }
-                                                        Path().apply {
-                                                            val first = activeGesture.path.first()
-                                                            moveTo(first.x + jx, first.y + jy)
-                                                            activeGesture.path.drop(1).forEach { p
-                                                                ->
-                                                                lineTo(p.x + jx, p.y + jy)
-                                                            }
+                                                } else {
+                                                    // Apply position jitter
+                                                    val (tapX, tapY) =
+                                                        if (
+                                                            cfg.antiDetection &&
+                                                                cfg.jitterRadiusPx > 0
+                                                        ) {
+                                                            randomInCircle(
+                                                                activeGesture.x,
+                                                                activeGesture.y,
+                                                                cfg.jitterRadiusPx,
+                                                            )
+                                                        } else {
+                                                            Pair(
+                                                                activeGesture.x,
+                                                                activeGesture.y,
+                                                            )
                                                         }
-                                                    } else {
-                                                        // Apply position jitter
-                                                        val (tapX, tapY) =
-                                                            if (
-                                                                cfg.antiDetection &&
-                                                                    cfg.jitterRadiusPx > 0
-                                                            ) {
-                                                                randomInCircle(
-                                                                    activeGesture.x,
-                                                                    activeGesture.y,
-                                                                    cfg.jitterRadiusPx,
-                                                                )
-                                                            } else {
-                                                                Pair(
-                                                                    activeGesture.x,
-                                                                    activeGesture.y,
-                                                                )
-                                                            }
-                                                        Path().apply { moveTo(tapX, tapY) }
-                                                    }
-                                                val stroke =
-                                                    GestureDescription.StrokeDescription(
-                                                        gesturePath,
-                                                        0L,
-                                                        holdMs,
-                                                    )
-                                                GestureDescription.Builder()
-                                                    .addStroke(stroke)
-                                                    .build()
-                                            }
-                                        // GestureResultCallback runs on this service's main
-                                        // thread (handler = null) — see notifyActionFailed's
-                                        // doc comment for why it always re-posts there
-                                        // regardless of which thread called it.
-                                        val dispatchAccepted =
-                                            dispatchGesture(
-                                                gesture,
-                                                object : GestureResultCallback() {
-                                                    override fun onCancelled(
-                                                        gestureDescription: GestureDescription?
-                                                    ) {
-                                                        notifyActionFailed(
-                                                            "dispatchGesture cancelled (type=${activeGesture.type})"
-                                                        )
-                                                    }
-                                                },
-                                                null,
-                                            )
-                                        if (!dispatchAccepted) {
-                                            // dispatchGesture() returning false means the OS
-                                            // rejected it outright (e.g. not connected, or
-                                            // throttled) — it never got a chance to run, so
-                                            // onCancelled above will never fire for this one.
-                                            notifyActionFailed(
-                                                "dispatchGesture rejected (type=${activeGesture.type})"
-                                            )
+                                                    Path().apply { moveTo(tapX, tapY) }
+                                                }
+                                            val stroke =
+                                                GestureDescription.StrokeDescription(
+                                                    gesturePath,
+                                                    0L,
+                                                    holdMs,
+                                                )
+                                            GestureDescription.Builder().addStroke(stroke).build()
                                         }
+                                    // GestureResultCallback runs on this service's main
+                                    // thread (handler = null) — see notifyActionFailed's
+                                    // doc comment for why it always re-posts there
+                                    // regardless of which thread called it.
+                                    val dispatchAccepted =
+                                        dispatchGesture(
+                                            gesture,
+                                            object : GestureResultCallback() {
+                                                override fun onCancelled(
+                                                    gestureDescription: GestureDescription?,
+                                                ) {
+                                                    notifyActionFailed(
+                                                        "dispatchGesture cancelled (type=${activeGesture.type})",
+                                                    )
+                                                }
+                                            },
+                                            null,
+                                        )
+                                    if (!dispatchAccepted) {
+                                        // dispatchGesture() returning false means the OS
+                                        // rejected it outright (e.g. not connected, or
+                                        // throttled) — it never got a chance to run, so
+                                        // onCancelled above will never fire for this one.
+                                        notifyActionFailed(
+                                            "dispatchGesture rejected (type=${activeGesture.type})",
+                                        )
                                     }
-
-                                    // Wait before continuing to the next repetition/gesture.
-                                    // For tap/freehand/pinch this is essential: dispatchGesture()
-                                    // is non-blocking, so without this sleep the thread races
-                                    // ahead and fires overlapping gestures (Android cancels the
-                                    // previous one, causing rapid uncontrolled tapping). For a
-                                    // nav action performGlobalAction() already returned by the
-                                    // time we get here, but the same wait is kept so a step's
-                                    // configured "wait after" (holdDurationMs) still governs
-                                    // pacing between sequence steps either way.
-                                    //
-                                    // Routed through sleepRespectingDeadline for the same
-                                    // reason as the action delay above: this hold can be up
-                                    // to MAX_HOLD_DURATION_MS (15s), and a raw Thread.sleep
-                                    // here let a "timed" session overrun stopAfterMs by up
-                                    // to that whole duration if the deadline landed
-                                    // mid-hold. The gesture has already been dispatched by
-                                    // this point either way (dispatchGesture() can't be
-                                    // cancelled once fired — see MAX_HOLD_DURATION_MS's
-                                    // doc comment), so breaking out here only stops the
-                                    // NEXT step from firing, exactly like the other
-                                    // deadline checks in this loop.
-                                    if (!sleepRespectingDeadline(holdMs, cfg)) break@outer
                                 }
 
-                                // Advance to next gesture
-                                gestureIndex = (gestureIndex + 1) % snapshot.size
-                                if (gestureIndex == 0) {
-                                    roundCount++
-                                    if (
-                                        cfg.executionMode == "count" &&
-                                            cfg.loopCount > 0 &&
-                                            roundCount >= cfg.loopCount
-                                    )
-                                        break
+                                // Wait before continuing to the next repetition/gesture.
+                                // For tap/freehand/pinch this is essential: dispatchGesture()
+                                // is non-blocking, so without this sleep the thread races
+                                // ahead and fires overlapping gestures (Android cancels the
+                                // previous one, causing rapid uncontrolled tapping). For a
+                                // nav action performGlobalAction() already returned by the
+                                // time we get here, but the same wait is kept so a step's
+                                // configured "wait after" (holdDurationMs) still governs
+                                // pacing between sequence steps either way.
+                                //
+                                // Routed through sleepRespectingDeadline for the same
+                                // reason as the action delay above: this hold can be up
+                                // to MAX_HOLD_DURATION_MS (15s), and a raw Thread.sleep
+                                // here let a "timed" session overrun stopAfterMs by up
+                                // to that whole duration if the deadline landed
+                                // mid-hold. The gesture has already been dispatched by
+                                // this point either way (dispatchGesture() can't be
+                                // cancelled once fired — see MAX_HOLD_DURATION_MS's
+                                // doc comment), so breaking out here only stops the
+                                // NEXT step from firing, exactly like the other
+                                // deadline checks in this loop.
+                                if (!sleepRespectingDeadline(holdMs, cfg)) break@outer
+                            }
 
-                                    // Inter-cycle delay — slept in small chunks (re-checking
-                                    // the timed-mode deadline between each) so a large
-                                    // loopDelayMs can't make a "timed" session overrun its
-                                    // stopAfterMs by the full delay; an explicit Stop still
-                                    // interrupts this immediately regardless of chunking.
-                                    if (cfg.loopDelayMs > 0) {
-                                        if (!sleepRespectingDeadline(cfg.loopDelayMs, cfg))
-                                            break@outer
-                                    }
+                            // Advance to next gesture
+                            gestureIndex = (gestureIndex + 1) % snapshot.size
+                            if (gestureIndex == 0) {
+                                roundCount++
+                                if (
+                                    cfg.executionMode == "count" &&
+                                        cfg.loopCount > 0 &&
+                                        roundCount >= cfg.loopCount
+                                )
+                                    break
+
+                                // Inter-cycle delay — slept in small chunks (re-checking
+                                // the timed-mode deadline between each) so a large
+                                // loopDelayMs can't make a "timed" session overrun its
+                                // stopAfterMs by the full delay; an explicit Stop still
+                                // interrupts this immediately regardless of chunking.
+                                if (cfg.loopDelayMs > 0) {
+                                    if (!sleepRespectingDeadline(cfg.loopDelayMs, cfg)) break@outer
                                 }
                             }
-                        } catch (_: InterruptedException) {
-                            // Normal stop path
-                        } finally {
-                            // Route every exit — natural completion (count/timed) just as
-                            // much as an external interrupt — through the same guarded
-                            // teardown as an explicit stop() call. See [lifecycleLock].
-                            stop()
                         }
+                    } catch (_: InterruptedException) {
+                        // Normal stop path
+                    } finally {
+                        // Route every exit — natural completion (count/timed) just as
+                        // much as an external interrupt — through the same guarded
+                        // teardown as an explicit stop() call. See [lifecycleLock].
+                        stop()
                     }
+                }
                     .also { it.isDaemon = true }
 
             clickThread?.start()

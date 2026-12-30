@@ -301,7 +301,7 @@ object PresetStore {
                                 JSONObject().apply {
                                     put("x", pp.x)
                                     put("y", pp.y)
-                                }
+                                },
                             )
                         }
                         put("path", path)
@@ -311,11 +311,11 @@ object PresetStore {
                                 JSONObject().apply {
                                     put("x", pp.x)
                                     put("y", pp.y)
-                                }
+                                },
                             )
                         }
                         put("path2", path2)
-                    }
+                    },
                 )
             }
             put("gestures", pts)
@@ -501,7 +501,7 @@ object PresetStore {
                     }
                     if (gesture.path2.isNotEmpty()) {
                         throw IllegalArgumentException(
-                            "Freehand gestures cannot contain a second path."
+                            "Freehand gestures cannot contain a second path.",
                         )
                     }
                 }
