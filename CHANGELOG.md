@@ -1,3 +1,9 @@
+## [1.2.2](https://github.com/skynight137/auto-click/compare/v1.2.1...v1.2.2) (2026-12-30)
+
+### Bug Fixes
+
+* renormalize gradlew.bat to LF blob (eol=crlf checkout) ([de923b1](https://github.com/skynight137/auto-click/commit/de923b1b79a3672d0c9dcda2c9fd6e1f0ec53ed7))
+
 ## [1.2.1](https://github.com/skynight137/auto-click/compare/v1.2.0...v1.2.1) (2026-12-30)
 
 ### Bug Fixes
