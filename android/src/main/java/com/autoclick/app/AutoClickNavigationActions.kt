@@ -37,7 +37,7 @@ fun AutoClickService.navigateHome(): Boolean =
 /** Expands the notification shade. Returns false if the OS couldn't perform it. */
 fun AutoClickService.openNotifications(): Boolean =
     performGlobalAction(
-            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS,
         )
         .also { if (!it) notifyActionFailed("performGlobalAction(NOTIFICATIONS) failed") }
 
@@ -73,7 +73,7 @@ fun AutoClickService.openRecents(): Boolean {
     }
     lastRecentsActionAtMs = System.currentTimeMillis()
     return performGlobalAction(
-            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
+            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS,
         )
         .also { if (!it) notifyActionFailed("performGlobalAction(RECENTS) failed") }
 }
@@ -121,7 +121,7 @@ fun AutoClickService.openApp(packageName: String): Boolean {
         true
     } catch (e: Exception) {
         notifyActionFailed(
-            "open_app: failed to launch \"$packageName\" (${e.javaClass.simpleName})"
+            "open_app: failed to launch \"$packageName\" (${e.javaClass.simpleName})",
         )
         false
     }

@@ -185,7 +185,7 @@ internal object GestureSettingsDialog {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 
                 override fun afterTextChanged(s: Editable?) = refreshHoldWarning()
-            }
+            },
         )
         val delayInput =
             fieldInput(
@@ -253,7 +253,7 @@ internal object GestureSettingsDialog {
                             setTextColor(mutedColor)
                             textSize = 12f
                             setPadding(0, dp(context, 2), 0, 0)
-                        }
+                        },
                     )
                 }
                 addView(fieldLabel("$kindLabel name"))
@@ -267,8 +267,8 @@ internal object GestureSettingsDialog {
                             isMultiPoint -> "Duration (ms)"
                             isNav -> "Wait after action (ms)"
                             else -> "Touch & hold delay (ms)"
-                        }
-                    )
+                        },
+                    ),
                 )
                 addView(
                     holdInput,
@@ -359,7 +359,7 @@ internal object GestureSettingsDialog {
                         AutoClickService.instance?.updateOverlayView(root, params)
                     }
                 }
-            }
+            },
         )
     }
 

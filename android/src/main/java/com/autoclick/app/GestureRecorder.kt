@@ -364,7 +364,7 @@ private class DrawSurface(
                 TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 5f, resources.displayMetrics)
             color =
                 Color.parseColor(
-                    "#FFF59E0B"
+                    "#FFF59E0B",
                 ) // amber-500 — live preview only, distinct from any final marker colour
         }
     private val dimPaint =
@@ -470,7 +470,7 @@ private class PinchDrawSurface(
                 TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 5f, resources.displayMetrics)
             color =
                 Color.parseColor(
-                    "#FFF59E0B"
+                    "#FFF59E0B",
                 ) // amber-500 — finger A, matches DrawSurface's live-preview colour
         }
     private val paintB =
@@ -539,7 +539,7 @@ private class PinchDrawSurface(
             MotionEvent.ACTION_UP -> {
                 val pid = event.getPointerId(event.actionIndex)
                 pointerPaths[pid]?.add(
-                    event.getX(event.actionIndex) to event.getY(event.actionIndex)
+                    event.getX(event.actionIndex) to event.getY(event.actionIndex),
                 )
                 finished = true
                 val duration = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
