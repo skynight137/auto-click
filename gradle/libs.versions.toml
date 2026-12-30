@@ -1,9 +1,9 @@
 [versions]
 activity = "1.13.0"
 android-gradle-plugin = "9.5.3"
-compose-bom = "2026.09.00"
+compose-bom = "2026.12.00"
 # Explicit override: this alpha is newer than the Material 3 version selected by the BOM.
-compose-material3 = "1.5.0-alpha29"
+compose-material3 = "1.6.0-alpha03"
 spotless = "8.12.0"
 kotlin = "2.5.0"
 ktx = "1.20.0"
