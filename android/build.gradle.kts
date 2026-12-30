@@ -31,6 +31,15 @@ dependencies {
     implementation(libs.compose.material3)
 }
 
+// The 1.1.0 lock-file constraint on concurrent-futures conflicts with the
+// 1.2.0 that androidx.test:core 1.7.0 requires; force the newer line for
+// androidTest configurations so mergeDebugAndroidTestManifest resolves.
+configurations
+    .matching { it.name.contains("AndroidTest") }
+    .configureEach {
+        resolutionStrategy { force("androidx.concurrent:concurrent-futures:1.2.0") }
+    }
+
 android {
     namespace = "com.autoclick.app"
     compileSdk = 37
