@@ -8,3 +8,8 @@
 - [Strict JSON import fields](strict-json-import-fields.md) — reject malformed present values; optional JSON helpers must not silently replace them with defaults.
 - [Android instrumentation service seams](android-instrumentation-service-seams.md) — use package-visible state seams; framework lifecycle callbacks may be protected.
 - [Overlay state boundary](overlay-state-boundary.md) — service gesture state is authoritative; marker count can be zero for a runnable loaded setup.
+- [Step model and navigation actions](step-model-and-nav-actions.md) — all steps are `ClickGesture` with a string `type`; coordinate-free nav steps go through `NAV_ACTION_TYPES` dispatch.
+- [Overlay popup pattern](overlay-popup-pattern.md) — clone AppPickerOverlay/PresetPopup plumbing; text-input popups drop FLAG_NOT_FOCUSABLE; watch the `this@label` receiver in click listeners.
+- [Panel button entry touchpoints](panel-button-entry-touchpoints.md) — adding a `PanelButton` hits six places; fix both `PersonalizationScreen.kt` `when`s in one edit.
+- [Android accessibility capability limits](accessibility-capability-limits.md) — touch gestures and fixed global actions only; no key-event injection; answer feasibility from these limits.
+- [Known gaps and pending polish](unbuilt-gaps-and-polish.md) — no panel "save sequence as preset" yet; diagnostics reviewer polish items remain.

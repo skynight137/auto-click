@@ -31,5 +31,13 @@ the setup workflow installs SDK command-line tools without guaranteeing a
 running Android target.
 
 **How to apply:** Run `source .bin/env.sh` before targeted Android checks, then
-confirm `adb devices -l` lists a target. If it is empty, report instrumentation
-as environment-blocked instead of treating the absence as a source failure.
+confirm a device target is available. NOTE: this repo's workflow rule is to
+never run `adb` from the agent sandbox (it auto-starts a daemon the user keeps
+dead, and no device is attached) — see `AGENTS.md`; instrumentation checks are
+environment-blocked here by policy.
+
+After `:android:testDebugUnitTest`, verify by parsing
+`android/build/test-results/testDebugUnitTest/*.xml` (the `tests`/`failures`
+attributes) — do not trust `BUILD SUCCESSFUL` alone, since tests could have been
+skipped. Run `:android:spotlessApply` before finishing; the repo gates
+formatting.

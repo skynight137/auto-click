@@ -15,3 +15,8 @@ or hostile imports to bypass later semantic validation.
 **How to apply:** At import boundaries, use strict typed readers for present
 strings, arrays, booleans, and whole numbers, then run the shared semantic
 validator before narrowing, merging, or converting imported data.
+
+In Presets.kt this is a concrete trio per field: `put` on write (~:297),
+`optionalString` on read (~:375), and a validation check on import (~:524, e.g.
+the package-name regex for `open_app`). New optional step fields must follow
+that write/read/validation trio; presets persist `open_app` fully today.
