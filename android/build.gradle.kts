@@ -43,6 +43,9 @@ configurations
 android {
     namespace = "com.autoclick.app"
     compileSdk = 37
+    // Compose BOM 2026.12 / material3 1.6.0-alpha03 AAR metadata requires
+    // compiling against API 37.2+ (checkDebugAarMetadata).
+    compileSdkMinor = 2
 
     val releaseRepository =
         providers.gradleProperty("release.repository").orElse("skynight137/auto-click").get().trim()
