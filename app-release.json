@@ -1,10 +1,10 @@
 {
-  "created_at": "2026-12-30T01:33:58.909Z",
-  "version": "1.2.1",
-  "description": "AutoClick 1.2.1 stable release.",
-  "download_url": "https://github.com/skynight137/auto-click/releases/download/v1.2.1/AutoClick-1.2.1.apk",
-  "signature_download_url": "https://github.com/skynight137/auto-click/releases/download/v1.2.1/AutoClick-1.2.1.apk.asc",
+  "created_at": "2026-12-30T02:51:15.865Z",
+  "version": "1.2.2",
+  "description": "AutoClick 1.2.2 stable release.",
+  "download_url": "https://github.com/skynight137/auto-click/releases/download/v1.2.2/AutoClick-1.2.2.apk",
+  "signature_download_url": "https://github.com/skynight137/auto-click/releases/download/v1.2.2/AutoClick-1.2.2.apk.asc",
   "signature_key_fingerprint": "384AF0D568380F237C0C4813E43BF7291B1BBB90",
-  "sha256": "c15b97d5ea049c549b07b26698fd12016f5858f054edba4e453e30a577114a60",
+  "sha256": "8ec48d385c30a751f0f0b4532ea38d7855d691bd4c22917ace4c3399a969a7ba",
   "size_bytes": 1951646
 }
