@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/skynight137/auto-click/compare/v1.2.0...v1.2.1) (2026-12-30)
+
+### Bug Fixes
+
+* force concurrent-futures 1.2.0 for androidTest ([95a1ca0](https://github.com/skynight137/auto-click/commit/95a1ca0bb497592844a8823bd82741c122d5ce70))
+* pin concurrent-futures 1.2.0 so androidTest compiles ([2e63a02](https://github.com/skynight137/auto-click/commit/2e63a02a54058bcb0c24ef1dd822630cf3d4b255)), closes [#33](https://github.com/skynight137/auto-click/issues/33)
+
 ## [1.2.0](https://github.com/skynight137/auto-click/compare/v1.1.0...v1.2.0) (2026-09-23)
 
 ### Features
