@@ -22,6 +22,14 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 20
+    ignore:
+      # Release-tooling action majors are held for manual review (Xi
+      # 2026-12-30): patch/minor auto-merge on CI green, majors wait for a
+      # deliberate upgrade batch instead of piling up as open PRs.
+      - dependency-name: "cycjimmy/semantic-release-action"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dependabot/fetch-metadata"
+        update-types: ["version-update:semver-major"]
 
   # npm dependencies in package.json — semantic-release and its plugins, used only for
   # release tooling (see AGENTS.md), not shipped in the app.
@@ -37,4 +45,11 @@ updates:
       # Release run fails on v26 until the plugin supports it. Majors are
       # held back; minor/patch updates still flow.
       - dependency-name: "semantic-release"
+        update-types: ["version-update:semver-major"]
+      # Same hold for the plugin family and the changelog preset: majors
+      # change release-note/commit-analysis behavior and are upgraded as
+      # one deliberate batch, not one PR at a time (Xi 2026-12-30).
+      - dependency-name: "@semantic-release/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "conventional-changelog-conventionalcommits"
         update-types: ["version-update:semver-major"]

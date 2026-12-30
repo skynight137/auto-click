@@ -142,7 +142,7 @@ fun AutoClickScreen(
 
     val exportLauncher =
         rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/json")
+            ActivityResultContracts.CreateDocument("application/json"),
         ) { uri ->
             val json = pendingExportJson
             pendingExportJson = null
@@ -202,7 +202,7 @@ fun AutoClickScreen(
         diagnostics?.record(DiagnosticSeverity.INFO, "Update check requested")
         try {
             activity.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.RELEASE_PAGE_URL))
+                Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.RELEASE_PAGE_URL)),
             )
         } catch (_: ActivityNotFoundException) {
             diagnostics?.record(DiagnosticSeverity.ERROR, "Could not open release page")
@@ -264,7 +264,7 @@ fun AutoClickScreen(
                     path2 = it.path2.map { pp -> PathPoint(pp.x, pp.y) },
                     packageName = it.packageName,
                 )
-            }
+            },
         )
         holdDurationMs = preset.holdDurationMs
         actionDelayMs = preset.actionDelayMs
@@ -364,7 +364,7 @@ fun AutoClickScreen(
                 activity.startActivity(
                     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
+                    },
                 )
             }
             CollapsibleSection(
@@ -644,7 +644,7 @@ fun AutoClickScreen(
                         modifier =
                             Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(colors.cardElevated)
+                                .background(colors.cardElevated),
                     ) {
                         presets.forEachIndexed { index, preset ->
                             Row(
@@ -890,7 +890,7 @@ fun AutoClickScreen(
                                 activity.startActivity(
                                     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
                                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                    }
+                                    },
                                 )
                                 statusMsg =
                                     "Toggle the Accessibility service off and back on, then return here."

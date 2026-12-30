@@ -41,7 +41,7 @@ class AppDiagnostics(
                     timestamp = normalize(clock()),
                     severity = severity,
                     message = normalize(message),
-                )
+                ),
             )
             while (events.size > maxEvents) {
                 events.removeFirst()
@@ -52,23 +52,23 @@ class AppDiagnostics(
     fun render(): String =
         synchronized(events) {
             buildString {
-                    appendLine("Auto Click diagnostic export")
-                    appendLine("Exported at: ${normalize(clock())}")
-                    appendLine("Application ID: ${metadata.applicationId.displayValue()}")
-                    appendLine("Version name: ${metadata.versionName.displayValue()}")
-                    appendLine("Version code: ${metadata.versionCode.displayValue()}")
-                    appendLine("Release channel: ${metadata.releaseChannel.displayValue()}")
-                    appendLine("Android release: ${metadata.androidRelease.displayValue()}")
-                    appendLine("Android SDK: ${metadata.sdkInt.displayValue()}")
-                    appendLine("Manufacturer: ${metadata.manufacturer.displayValue()}")
-                    appendLine("Model: ${metadata.model.displayValue()}")
-                    appendLine("Supported ABIs: ${metadata.supportedAbis.displayValue()}")
-                    appendLine()
-                    appendLine("Recent app events:")
-                    events.forEach { event ->
-                        appendLine("${event.timestamp} ${event.severity} ${event.message}")
-                    }
+                appendLine("Auto Click diagnostic export")
+                appendLine("Exported at: ${normalize(clock())}")
+                appendLine("Application ID: ${metadata.applicationId.displayValue()}")
+                appendLine("Version name: ${metadata.versionName.displayValue()}")
+                appendLine("Version code: ${metadata.versionCode.displayValue()}")
+                appendLine("Release channel: ${metadata.releaseChannel.displayValue()}")
+                appendLine("Android release: ${metadata.androidRelease.displayValue()}")
+                appendLine("Android SDK: ${metadata.sdkInt.displayValue()}")
+                appendLine("Manufacturer: ${metadata.manufacturer.displayValue()}")
+                appendLine("Model: ${metadata.model.displayValue()}")
+                appendLine("Supported ABIs: ${metadata.supportedAbis.displayValue()}")
+                appendLine()
+                appendLine("Recent app events:")
+                events.forEach { event ->
+                    appendLine("${event.timestamp} ${event.severity} ${event.message}")
                 }
+            }
                 .trimEnd()
         }
 

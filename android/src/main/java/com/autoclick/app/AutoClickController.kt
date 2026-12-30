@@ -53,7 +53,7 @@ object AutoClickController {
                         Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         Uri.parse("package:${context.packageName}"),
                     )
-                    .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+                    .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK },
             )
         }
     }
@@ -105,7 +105,7 @@ object AutoClickController {
                 "xiaomi" in manufacturer || "redmi" in brand || "poco" in brand ->
                     listOf(
                         "com.miui.securitycenter" to
-                            "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                            "com.miui.permcenter.autostart.AutoStartManagementActivity",
                     )
                 "oppo" in manufacturer ->
                     listOf(
@@ -140,12 +140,12 @@ object AutoClickController {
                 "oneplus" in manufacturer ->
                     listOf(
                         "com.oneplus.security" to
-                            "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"
+                            "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
                     )
                 "asus" in manufacturer ->
                     listOf(
                         "com.asus.mobilemanager" to
-                            "com.asus.mobilemanager.autostart.AutoStartActivity"
+                            "com.asus.mobilemanager.autostart.AutoStartActivity",
                     )
                 else -> emptyList()
             }
