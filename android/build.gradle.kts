@@ -48,7 +48,7 @@ android {
     compileSdkMinor = 2
 
     val releaseRepository =
-        providers.gradleProperty("release.repository").orElse("skynight137/auto-click").get().trim()
+        providers.gradleProperty("release.repository").orElse("xi-mobiles/auto-click").get().trim()
     require(releaseRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
         "release.repository must use the OWNER/REPOSITORY format"
     }
