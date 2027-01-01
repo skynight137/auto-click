@@ -3,6 +3,7 @@ package com.autoclick.app
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -210,6 +211,31 @@ fun AutoClickScreen(
         } catch (_: RuntimeException) {
             diagnostics?.record(DiagnosticSeverity.ERROR, "Could not open release page")
             statusMsg = "Update check failed — the release page could not be opened."
+        }
+    }
+
+    fun openReportIssue() {
+        diagnostics?.record(DiagnosticSeverity.INFO, "Report issue requested")
+        try {
+            activity.startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(
+                        ReportIssue.url(
+                            versionName = BuildConfig.VERSION_NAME,
+                            device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                            androidVersion =
+                                "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                        )
+                    ),
+                ),
+            )
+        } catch (_: ActivityNotFoundException) {
+            diagnostics?.record(DiagnosticSeverity.ERROR, "Could not open issue form")
+            statusMsg = "Could not open the issue form."
+        } catch (_: RuntimeException) {
+            diagnostics?.record(DiagnosticSeverity.ERROR, "Could not open issue form")
+            statusMsg = "Could not open the issue form."
         }
     }
 
@@ -508,6 +534,23 @@ fun AutoClickScreen(
                             fontWeight = FontWeight.Medium,
                         )
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TextButton(
+                        onClick = { openReportIssue() },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            ReportIssue.label,
+                            color = colors.accentBlue,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
                 }
                 Text(
                     "The release page is where you manually choose and install an APK.",
