@@ -122,7 +122,8 @@ The release pipeline:
 
 The app does not contain an automatic updater. The **Check for updates** action
 opens the Auto Click GitHub Releases page, where users choose an APK and install
-it manually. `app-release.json` is published metadata for release tooling and
+it manually. The **Report Issues** action in Developer tools opens the GitHub
+bug form with the app version and device prefilled. `app-release.json` is published metadata for release tooling and
 distribution records; the app does not fetch or parse it.
 
 Release builds require the configured Android signing keystore and release
