@@ -17,7 +17,7 @@ reporting an issue when possible.
 ## Reporting a vulnerability
 
 Please report security vulnerabilities privately through
-[GitHub's private vulnerability reporting](https://github.com/skynight137/auto-click/security/advisories/new).
+[GitHub's private vulnerability reporting](https://github.com/xi-mobiles/auto-click/security/advisories/new).
 Do not open a public issue, pull request, or discussion for an undisclosed
 vulnerability.
 
