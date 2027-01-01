@@ -226,7 +226,7 @@ fun AutoClickScreen(
                             device = "${Build.MANUFACTURER} ${Build.MODEL}",
                             androidVersion =
                                 "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
-                        )
+                        ),
                     ),
                 ),
             )
